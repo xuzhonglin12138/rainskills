@@ -127,3 +127,7 @@ Before concluding the template is unavailable, verify:
 - `market_name` when cloud
 - `app_model_id`
 - `app_model_version`
+
+## Efficient acceptance within a larger delivery task
+
+When the parent task already carries a verified exact market/template/version and an explicitly disposable target policy, reuse that evidence within its valid scope instead of scanning the whole market again. Install once, keep the real created IDs, and inspect a bounded app health snapshot where the active Gate allows it; otherwise group independent allowed read commands in one host call while checking each exit code. Do not borrow a different skill-id to invoke unavailable commands. Validate one planned core flow and required persistence evidence; record results for the parent task's cleanup policy. This skill does not gain deletion authority or responsibility from this paragraph.

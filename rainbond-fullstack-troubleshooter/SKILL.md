@@ -17,6 +17,8 @@ Diagnose an existing linked Rainbond app, apply at most the smallest evidence-ba
 4. Anchor every mutation to fresh state, execute once after confirmation, and re-read the affected resource.
 5. Return a verified handoff or one blocker.
 
+After scope and runtime state are resolved, use [investigation efficiency](references/investigation-efficiency.md) to consolidate evidence and review repeated hypotheses within the same authorized task.
+
 ## Conditional reading table
 
 | Condition | Read now | Do not preload |

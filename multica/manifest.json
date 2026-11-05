@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/xuzhonglin12138/rainskills",
+  "branch": "multica-skills",
+  "deployment_status": "candidate_waiting_for_user_deployment_command",
+  "automatic_deployment": false,
+  "runtime_code_base": "0b96778911b2f323558d76c98e373fe73b12f46a",
+  "runtime_code_modified": false,
+  "primary_workflow_version": "2.4.0",
+  "baseline_file": "multica/baseline.json",
+  "skills": [
+    {
+      "name": "rainbond-app-assistant",
+      "multica_skill_id": "813c2078-43b5-4831-aa9a-ba8d9c6593a1",
+      "path": "rainbond-app-assistant",
+      "files": {
+        "SKILL.md": "2b8208542b163d444e024722786dd8eeca6b8d09a78e5d92bac5f83eeb665a93",
+        "evals/01-linked-topology-missing.expected.yaml": "4514fcab521091be1aff2eb31c742f8fe1ad451f9c31e5a1a38628a47ec0cb08",
+        "evals/01-linked-topology-missing.response.md": "1be9cb2f6352f93eb2381c6794c980e1209e79ad8ec5c6cc493faadc8ecb037f",
+        "evals/02-linked-topology-building.expected.yaml": "183acdb28b6fec63eb7cd793139ef158cb671becccb1d9ce0ee54f2d54a6224b",
+        "evals/02-linked-topology-building.response.md": "ed1acff422a483047e822ebaabc180d8ffe128fb2868d877b179057184d96f91",
+        "evals/03-runtime-healthy-delivery-unknown.expected.yaml": "110df9ff0e2d7254f3f527fec42c7040d3142839129ea7dc26f367daffbccd3c",
+        "evals/03-runtime-healthy-delivery-unknown.response.md": "478fb6f123e2b169be518549159f8564cf45100d73654d038d72a2b058462f97",
+        "evals/04-delivered-stop-without-promotion.expected.yaml": "f2996059a75d9790c5c37a68a2d509c2698455d0aaf19c56c1ea80887adce502",
+        "evals/04-delivered-stop-without-promotion.response.md": "c7d4f4880d7345f69daa5a6b03a25ef500dc2d078a9c34200e9a221a8aa7e80f",
+        "evals/05-delivered-explicit-dev-to-test.expected.yaml": "a0598e689bc4b8b06e06e50794e90b22040f50b329b4a46f578ef75352c9cfa5",
+        "evals/05-delivered-explicit-dev-to-test.response.md": "bc5592b7a82e4c8d7265f1b75bdad584170860e703000bbe6ad6e3c21a0544ff",
+        "evals/06-manual-validation-stop.expected.yaml": "7c2576ba83c4878776328fa3f47d2b7f3b9daa9a0721d977b7231150ea69e74d",
+        "evals/06-manual-validation-stop.response.md": "20f128306bd25f4a87c5ef686bf72a37bb1902f80e50953229de04da37075489",
+        "evals/07-cluster-capacity-blocked.expected.yaml": "0c461cf8f942c2c37180b0dc1c745203886bf2c4f8dd727b9892a1bbb03c626f",
+        "evals/07-cluster-capacity-blocked.response.md": "5db4c965296cccd76af3b781f62c3e9864ecc9b078089f5fab0b707ab59b73b7",
+        "evals/08-code-build-handoff-stop.expected.yaml": "53d0ae13a4a8e73742cecd0c2311f436c03ccf50b26ec7294b3ce8f6f90b9247",
+        "evals/08-code-build-handoff-stop.response.md": "213342e5f1835cc73c362cd083a530138d9bb7fc9012af48223982441dee67e8",
+        "evals/09-source-backed-failure-no-fallback.expected.yaml": "1e728768fbbef79c7dac5fc9e0f692998952ee9eb4ec056f5762f5f1405d71a2",
+        "evals/09-source-backed-failure-no-fallback.response.md": "1478652d6d0a35b83ee70f8bab9cb487a50cf843f679858f73087ac50332183f",
+        "evals/10-identity-ambiguous-stop.expected.yaml": "09340e22c895cc3151ee82e62ddf427e1c336f02645ac79bf3c8918902ec8898",
+        "evals/10-identity-ambiguous-stop.response.md": "eecd136014fbc098e92d009af7d61be8e077d44619413cf5dafe9df333214c64",
+        "evals/11-delivered-with-proxy-and-local-binding.expected.yaml": "637d1aaed39710d0f77f1f8da667ccc2eaea0a4055600332c4689c999f2c3682",
+        "evals/11-delivered-with-proxy-and-local-binding.response.md": "1b92972bd58f224f960a543a95ce3d0e3df4a292958fcd27a3c2e89278b4669e",
+        "evals/12-complex-suite-needs-descriptor-stop.expected.yaml": "9ad1c72e6889c2d63352f62e36aaeaa33055d6de606633765828442cba35a13e",
+        "evals/12-complex-suite-needs-descriptor-stop.response.md": "c069fc675f375ec20db84e59fd22ac86df7c3206f3af373d801b51bc425c171b",
+        "evals/13-explicit-git-url-locks-source.expected.yaml": "a58e5485b52d799145785de6421ba75ac12633522c39c58a45ae330dc6fc6355",
+        "evals/13-explicit-git-url-locks-source.response.md": "83da38e456519018e6b1f26cac0d57c8b89cf09b0b6b51c912353bcc1e05bc23",
+        "evals/14-strategy-switch-cleans-residue.expected.yaml": "e31e956dd045f143d0a53d070c4d53027fdfa507f24c1188b5985533225be867",
+        "evals/14-strategy-switch-cleans-residue.response.md": "acb4b1dc3e1fa721829c69bb628e41592df1065ed5bcfc1490e1b9f1c75f74ea",
+        "evals/15-turn-discipline-reuse-alias.expected.yaml": "4e0b312616119f222013908de34010e71027e49ae1e63786a7e1f416804e767c",
+        "evals/15-turn-discipline-reuse-alias.response.md": "c4dbde181899d58865cb0e2a01ca101005f3f863813ee47ec8873030671ff9fb",
+        "evals/16-source-delivered-manual-validation.expected.yaml": "c4ee628fdab6159c9da1fd0fe2fca6ec093e18e74241ffcaef2671cbe6611968",
+        "evals/16-source-delivered-manual-validation.response.md": "84a5e3943037de44661e7fc10ab285647d5da641e6dd62041e1f72cb5f63fa89",
+        "evals/17-local-package-existing-app-needs-init.expected.yaml": "6a94201db491390b1ca32031c98287f1f53ccdc857eeb5f96c238fea328841eb",
+        "evals/17-local-package-existing-app-needs-init.response.md": "68c8db24b4e38593d9335c0f97cae246257c5dab9fb1719b609a9186052132b2",
+        "references/customer-result.md": "b476dfa68522fdd97a4ea41a898a88c105ad9da5fa6a83a4dc649bf3198726d2",
+        "references/generated/runtime-gate.md": "98acce3d0b5e9f5e5a4df8ac79c7c10731be89d4fc93566a1d84f75256a52b26",
+        "references/generated/runtime-routing.md": "a04b56accb83485439b405a9517797f93c1382a3e10be57b06b2b2d9ff47cb19",
+        "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
+        "references/local-project-analysis.md": "97cb6d650fe257002af7c1b965712cdb3b8bb9f7ffa05100fe0ffa97e6349b9d",
+        "references/mainline.md": "c638915177bb869746493d546d7345b0c07090d4959d81797e573a8b9f88e59b",
+        "references/objects/catalog-and-source.md": "4b6707d544f31f2557dca6377341caeac0a47ba69b677e96e88c4c59edfe3099",
+        "references/objects/runtime-delivery-and-lifecycle.md": "76c9d84fbc9d31f6ad9cefba71d805cc1e0fc287114f872c90a4733e747d74bf",
+        "references/objects/skill-boundaries-and-gaps.md": "357dc263910448e823c3bf0762f283ede826821eab5ce66fb184d366d252afa0",
+        "references/objects/source-resolution-and-projection.md": "b76105a60e6dba6f4cf3bca40660db2206ef7c00ac73d9dad0fbed18bf82127d",
+        "references/operational-reference.md": "61062ebe92d1f49ad609f72a348a8d629e59f3019a2ad34b261f6b72e0727302",
+        "references/output-contract.md": "710b7b445c79314fb6978f1399c819b999bc08aabf5a53968fb4d8301f22a867",
+        "references/phases/bootstrap.md": "63a9271ff8b5d5680fdec8fbd0999a59f29c288b90513b4777aad008301887e1",
+        "references/phases/customer-rules.md": "6571e5957dcc39411f021ad58cf477ae22683393803d35dad318b8185a643cac",
+        "references/phases/deliver.md": "de7052484b725df5856c6428a1b48bd59af1f1985fb60fc0b2985776678ad71d",
+        "references/phases/identity.md": "5ec9b5dfad84bcb2400b1dacab15d4542aeb3c9a50b4620b35c52342b6d46b0e",
+        "references/phases/initialize.md": "99e8ca75136866a2eac2822a393340003d9a615613d022ed277d184ad5ee1667",
+        "references/phases/input-literals.md": "8186b43e1834a9be340f7c60a5af0de89b4f07ccc74d3cd1d02e2b122474311b",
+        "references/phases/local-inputs.md": "0f20178767600d26a41ddea94868a953ecc4bddfea716a90484971673f79930d",
+        "references/phases/mainline-details.md": "5eb395f4a10f545fabbcb510296e8000c741836cdd07580bea6d0a55570a9d6d",
+        "references/phases/narration.md": "1dc1d292dfcde366fa2ea17339fb6213681cc6c846e9409a504fed95ed21e28d",
+        "references/phases/orchestration-details.md": "ef2000b00df74987de0d082df61d18dca040fc0dd7843068c4c193a41104e98d",
+        "references/phases/promote.md": "6ca676bf172329808111ac73d4eb37a0e25e90cfb20b9ef65b279fe151a60f0d",
+        "references/phases/routing-details.md": "c9b23382b75a61cd94ec01ed5698aa60e383ba12d74bb7e9923fa18fad1bfcb8",
+        "references/phases/source-build.md": "16035d6b7e816eb1f5b4785b1dfbef103c117878bce9aaec122409101aa3524a",
+        "references/phases/source-create.md": "7900a317160b0b2e77faf0989fff1e47de88dd3203d0ba5eb1d24d97df0546a3",
+        "references/phases/source-failure.md": "1aa50d41db0ae26083a007d2cc651f6f936167b0c52e11db64156c34a0714f9c",
+        "references/phases/source-policy.md": "151340ce4bdc49ea6b4b28558b60232dc07102ccc4da29bc8f1cd65e814c64b1",
+        "references/phases/source-proxy.md": "4e38aea2492b029f88eb7c2e2cb326ea251ab32b021290b88ec236c56a2d0fba",
+        "references/phases/topology-selection.md": "21bb6a41ca9d9c52a0e36a995d7ba1d109eadcc5d4e2902343a1438727c91a4a",
+        "references/phases/troubleshoot.md": "72105daea3caf78bb018e70a192a735e74ca45221c9fcfb0c690d6d259a55403",
+        "references/product-object-model.md": "3909c1901dcf7ef612d600ffad13981c249750a88146deb3fd1c09863fc700af",
+        "references/results/structured-result-details-2.md": "9112676abb8ea8863fc672b8c8c1268d2b9144faf3a4bdfe6f944078210dc08c",
+        "references/results/structured-result-details.md": "8091ec6bcf52b84735cc610331579aed67f7961e3d3ec35157ac4a1a8cd304b8",
+        "references/routing.md": "70270f288edd7340a82e3327e7e9ebdbb27ab0e167f1ec3653d90b4735e016f7",
+        "references/rule-ownership.json": "9fd9419f97e51964449a1477a114d7681996d1f0f177535f51b26eaf16bba123",
+        "references/structured-result.md": "9c47cd1d64cf9fa23cd0b873ddcae7e938676d7a9e789770d32511f1d7074233",
+        "references/workflow-rules.md": "dbfd3e2f7a7eca99398b0b797fdea46647a3ff28dcc32a3856289ec8305f5a36",
+        "schemas/app-assistant-result.schema.yaml": "15fd3a5f79dc9eb043f17087497a93a2686d579d47d01de0531f540d31f819a9",
+        "schemas/generated/component-recipe.schema.yaml": "95eedde6258a0675890eaca247922170c17cad89d29a164be057a38cd4a23734",
+        "schemas/generated/confirmed-batch.schema.yaml": "d7c3803494650833e1f6d073fa954910ec12c1da8ae5f3f8f5172c626ff84490",
+        "schemas/generated/handoff-context.schema.yaml": "bad7c16234c42719a5c009c206858f4018bcb3e2c557094331d683ded8843c71",
+        "scripts/run_app_assistant_evals.py": "d5dbfc03f6cd2d57abe786a2e3f87e057052dcf02a9ffd4b3ab74813785fabe2",
+        "scripts/validate_app_assistant_output.py": "21a9c39f2430c50c45f5ee6c987c94f77772213c3c1e1f001277f682481e2ada",
+        "scripts/validate_cross_skill_routing.py": "5a9bb9712d6745eb56c421bb607adc8807ebb326f60c222d0724cb9b47d9b9dc",
+        "scripts/validate_progressive_loading.py": "e039c044cf34d2a43330f0e8ee31c17f85ce636dd65b748141d96bf759001051"
+      },
+      "changes": {
+        "added": [],
+        "modified": [],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-app-version-assistant",
+      "multica_skill_id": "c8d7a5be-53b7-4ae6-9532-1bbf2d3eb0df",
+      "path": "rainbond-app-version-assistant",
+      "files": {
+        "SKILL.md": "0b33a64a448d915675bd4d8b18fec797babf5b9d5360b3372c8b863c3a463205",
+        "references/generated/runtime-gate.md": "d8dbf7879377389cca0f1d96299c5859dd750727662eee2b9407c986280d165a",
+        "references/generated/runtime-routing.md": "b49c243963812e8128f27d9497102060c0fd0335876cd66943e2827f65f66ab3",
+        "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
+        "references/output-contract.md": "760c05279fcb68a5ebb419a24dd52346def9a8e296a06dbf8b90f3e98c8baabd",
+        "references/version-operations.md": "2687d8447f3666d6694ca37c536b55964c05917de20278dc6a5dfae93c9fd099",
+        "references/version-workflow.md": "2344d4e4c21d707de91621ad2806bc86db34642edc4bd2db251aa7df6b354cbd"
+      },
+      "changes": {
+        "added": [],
+        "modified": [
+          "references/version-workflow.md"
+        ],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-delivery-verifier",
+      "multica_skill_id": "f6bd0882-ea11-4cf6-a3ad-e650bff7f530",
+      "path": "rainbond-delivery-verifier",
+      "files": {
+        "SKILL.md": "b609c5606d0f67579ab23dbedc9f8fa297bc4ea22e7b59d7318e28a92dbb9356",
+        "evals/01-delivered-verified.expected.yaml": "0b97acf547672ac4fdd8e52b78a36de0533e64d6914856831d3e8e3b3d0dedb9",
+        "evals/01-delivered-verified.response.md": "5be8b40319b989556dda831a1bb7a4d17e018859973cd7ab35c5aaef95c54862",
+        "evals/02-delivered-manual-validation.expected.yaml": "54f8f3fbe5b3c6cf99f70d5bd7bcabb88e8624df1a69280329d0a13c7272707c",
+        "evals/02-delivered-manual-validation.response.md": "e162178f231b5f9c492e67f6a5dcfe829d1c71c7d2bdd427170a6026a0cc8acd",
+        "evals/03-partially-delivered-building.expected.yaml": "c96fe22c90cc907eea8848c2fb68078932562346bdd020458956ef99a99b8dd5",
+        "evals/03-partially-delivered-building.response.md": "d5f5cf9c068203e4ef6fde715e515f3b3ba0ba2cb478a85187dc07b575b0bed7",
+        "evals/04-blocked-capacity.expected.yaml": "cc7e0db837aaad24fea8ce3e1fed490eb876f3bbeb140e1414f5cb43893e8b09",
+        "evals/04-blocked-capacity.response.md": "b783c8791aded83d99035a1588a68dbb2d86c5870de30873193698797a320a57",
+        "evals/05-blocked-no-usable-url.expected.yaml": "d390e078e4e87a03cc481f81f8809784857ab100ae30cc1b1270086644b50c40",
+        "evals/05-blocked-no-usable-url.response.md": "22bcd29f14390dae023a8ce75dfa5ff426d7a08d28516a3bfdb31d08370db8aa",
+        "evals/06-blocked-runtime-unhealthy.expected.yaml": "0c540e29852b9c78eb527593bd2e2a13e2db34a3fb9f3357eb1c2eb334eae76e",
+        "evals/06-blocked-runtime-unhealthy.response.md": "81ddd0540ed2ebafbfcc2b00b9c415cb3f99d4edc42c9d3361dfdbe960f8f653",
+        "references/capability-recovery.md": "34a19fd7fd714dd2ad534369046bd547f0028b9e34662efef750a4e0a92df621",
+        "references/delivery-workflow.md": "576b554450a7fa0a6a0fed4791226c51850615614cc1b178ded6cc130f001a94",
+        "references/generated/runtime-gate.md": "e9e4fcc56b9cbf5fe27c1733fed7b76fda7decd384d484f8b7aa9777a5682f8d",
+        "references/generated/runtime-routing.md": "ced0ffda60c44877eb2d947c502232ebcdabd7e7783624fd2fe9c52030e029cf",
+        "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
+        "references/output-contract.md": "077bd111203d6ae91be7b3ac5438df94702351ea9cb5a830becde11ac3e7e9f4",
+        "references/verification-rules.md": "014bb1f45a5939f6abb89415c7f7014c81578dad3c49c5eea26f015ebcb54d58",
+        "schemas/delivery-probe-input.schema.yaml": "7838d27eb94ad02a0afce585c9ac7a3f354a51cdee8e5d8c578ace389dba1e31",
+        "schemas/delivery-probe-policy.schema.yaml": "881c77355d11e33612f9f8461ed0ecde3e76f51dcc5588544ebc7375f3113995",
+        "schemas/delivery-probe-result.schema.yaml": "8653e162b9fbadc075a1a9a501ffb6965d0a9a175f94cf6d5a5b435cd8f4c0d5",
+        "schemas/delivery-verification-result.schema.yaml": "941f667efb821a7beeba0c369956a6457200b91700136eecb9a38e511604073c",
+        "schemas/generated/handoff-context.schema.yaml": "bad7c16234c42719a5c009c206858f4018bcb3e2c557094331d683ded8843c71",
+        "scripts/run_delivery_verifier_evals.py": "9503e5314f5a28090b752e342927e2cf052d62a89d3d6818a920a0c21aa695b8",
+        "scripts/validate_delivery_verifier_output.py": "0b6db585a956065ec2a68b62d365ec288ed57520b3047a5eecf0c867537466ae"
+      },
+      "changes": {
+        "added": [],
+        "modified": [
+          "references/capability-recovery.md"
+        ],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-fullstack-troubleshooter",
+      "multica_skill_id": "b42d2209-6687-4682-b4e7-95acee9c74f1",
+      "path": "rainbond-fullstack-troubleshooter",
+      "files": {
+        "SKILL.md": "ac3f3750e15304d02c282637b1b6a616a0466de2093bc8f677abe3eb32d55564",
+        "evals/01-source-build-failed.expected.yaml": "7e2aea3e2e994d3db2e823b4782a35d8b4cc254bfb24bbae2af7813a24ff77ae",
+        "evals/01-source-build-failed.response.md": "0a56142318c14b07aeb612db882d1cb6b7ca750be8e17faabfcf21060c8cc538",
+        "evals/02-source-build-still-running.expected.yaml": "52e2f45f5398e6d2eb9b860e8aee865c0265f56eac22b67b76d437af59b8a8a2",
+        "evals/02-source-build-still-running.response.md": "97361865bcd9ccba36f33ba40970b2f40fb6b2f346e3103def0a57b06461c0dc",
+        "evals/03-dependency-missing.expected.yaml": "75413e3bad897f49493a09e851a4cbcccfea3ebf6f6bfefce9335efbc80ae636",
+        "evals/03-dependency-missing.response.md": "dd6d82051632ce83580e88fa27bb670844a9aa07115e3b4f2dcfb51f779b6320",
+        "evals/04-wrong-connection-values.expected.yaml": "917af3e81775a6b967e1423e5fbb061fbdf6ba5320eea676152f0d86853622df",
+        "evals/04-wrong-connection-values.response.md": "d2066c8c481b5cc32989635fae0a11096fcee6e25211d114c7a061e594dd3bf3",
+        "evals/05-env-naming-incompatibility.expected.yaml": "eab88e687172f4b16f95dc650960af656642c34d9be087ffe91e4e10ec2a4625",
+        "evals/05-env-naming-incompatibility.response.md": "b66a59e3ef750b0fec8ff7df7510646007f6628c6968554366ccd835f86f9a3d",
+        "evals/06-frontend-access-path-issue.expected.yaml": "799d3f301d07065ab7ce0fc389346988ef26ea0f1f375f112b25eadbac49f308",
+        "evals/06-frontend-access-path-issue.response.md": "55feffb98e4e3e6d6a1af63933b4e38ac393705b0bb3e60a68d48f20b766c940",
+        "evals/07-cluster-capacity-blocked.expected.yaml": "7a85e164ea0b83fd5571bbd9ca9b3fa78c46b89d377b0754d22d1a2fe6f1020b",
+        "evals/07-cluster-capacity-blocked.response.md": "9dd4801e681723fe36b5d72cb343e3a7f10106dece742b0329a913d8e9facb2c",
+        "evals/08-code-or-build-handoff-needed.expected.yaml": "49503b8d39f4390003a6662b754cf5c4c0db58f63cae72eafd435ade1ee652ad",
+        "evals/08-code-or-build-handoff-needed.response.md": "241c3a13de69fde427cef1ed07f6cb28a33770615b008781018eceb285c15905",
+        "evals/09-external-artifact-unreachable.expected.yaml": "f6bd675420a1c36fb16a1d2aa28be84e5b171760ee1da74a8b3c48095f9b77ad",
+        "evals/09-external-artifact-unreachable.response.md": "c3594ec12293adf4081b02662faf9de185cfd670e8705e4b142a4de7a6b1850f",
+        "evals/10-config-file-configmap-missing.expected.yaml": "af058fbdab553e4e78d73221e40d28fcebf052d4659e4deb4497588f2572976d",
+        "evals/10-config-file-configmap-missing.response.md": "ee8fb074d381df30f185a1334ab34dd6ddcc8b7bda959d0b2d8eabb550c932da",
+        "references/diagnosis-context.md": "22f9876c46b3689976140d779bd8be47b65c46623a0647c25a450a1cae9f42b1",
+        "references/diagnosis-workflow.md": "0e383c13c53bb51b55a48d0a733dc54390d284d793609aa6e9f1f9bc2a4f4bac",
+        "references/generated/runtime-gate.md": "a5e5fa32737401b63068c8840da9d9513e952c56bb0a970f7d33d814c04213e3",
+        "references/generated/runtime-routing.md": "eadaa97a5e5b0d33e74e63476a9f2b84ce5a76c3219f11329ad0d30f2df96d67",
+        "references/generated/troubleshoot-contract.md": "a84539291cdfecfd2e45d0e86034ca80f58921e586dc36ed9a274e9971f2fe8b",
+        "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
+        "references/investigation-efficiency.md": "4fc8a6ad4008ad60f0284f33f957691b2514934462be3306d4267d808ffe3d4f",
+        "references/operational-reference.md": "ee89c2b6327592eac13b0fd57cb0130c8a90dfe83e1b2bb04d95b4215985275d",
+        "references/output-contract.md": "5514fd1f64a0137a5904f15e60e8780820e23b91b9c9be9a7eab83de760b920f",
+        "references/root-cause-rules.md": "28620c454acebd4dd2727c8449bfbf74fae12c1cc7607e4d818b117cf6a765d8",
+        "schemas/generated/component-recipe.schema.yaml": "95eedde6258a0675890eaca247922170c17cad89d29a164be057a38cd4a23734",
+        "schemas/generated/confirmed-batch.schema.yaml": "d7c3803494650833e1f6d073fa954910ec12c1da8ae5f3f8f5172c626ff84490",
+        "schemas/generated/handoff-context.schema.yaml": "bad7c16234c42719a5c009c206858f4018bcb3e2c557094331d683ded8843c71",
+        "schemas/troubleshoot-result.schema.yaml": "7f4ccbe2275ab58b74acd8d54e733b929e9deed081e43de2584fe1bc25cce454",
+        "scripts/generate_troubleshoot_contract.mjs": "cf5dd5eb289be2f23a0edb0d962b753a97ab8197d90851a7a073875449010bd3",
+        "scripts/run_troubleshooter_evals.py": "a5b37933e2e8ef3db243b6fcaec8fb9015b78b2b00aa5a0d2eb66347245a6bfc",
+        "scripts/validate_troubleshoot_output.py": "95dd6ea9ba6a0eaaef7fd5a2f0517b56794651c36cad00b4937a40c4a056d946"
+      },
+      "changes": {
+        "added": [
+          "references/investigation-efficiency.md"
+        ],
+        "modified": [
+          "SKILL.md"
+        ],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-opensource-app-deploy",
+      "multica_skill_id": "fa010b16-7a36-49d3-ab64-bb1317c546fa",
+      "path": "rainbond-opensource-app-deploy",
+      "files": {
+        "SKILL.md": "3b57778f3b66f1b07aa15a9429ada419a02041e92a1485e46090bcd60d5d6b73",
+        "agents/openai.yaml": "75764623ed878173730d3b74b72e46a9f6411e4647d23fcfec10a13fa2f1efcc",
+        "references/deployment-workflow.md": "f8bf97f81e3007575ce0789a04ebba5e3717a4de98acfbba454e79772027fde7",
+        "references/execution-efficiency.md": "182e68432fd7ef9504ac647543d0557647187db0f91db6d7a2f0e62dfe7f942b",
+        "references/failure-mode-playbook.md": "63a40c79f18f3555ec7043fb5fcc39d30fdea1b02ade06c27e46a97775c85bef",
+        "references/generated/runtime-gate.md": "443778e75a57d0bda8660b2278e2efc2f5753a9641c3ace4272821d27d8d37db",
+        "references/generated/runtime-routing.md": "eb405a215a0ff0448755431b518aa3d6d62880e52f7693a4bdfb6c2c2a45e047",
+        "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
+        "references/source-acquisition.md": "55d2d0bce7580477b389b8f0170d6c609f2ef6cea15a26b60dc18013ec383258"
+      },
+      "changes": {
+        "added": [
+          "references/execution-efficiency.md"
+        ],
+        "modified": [
+          "SKILL.md",
+          "references/deployment-workflow.md"
+        ],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-opensource-maintainer",
+      "multica_skill_id": "8b392a06-5a35-492b-8cd7-5a4a752e4c27",
+      "path": "multica/skills/rainbond-opensource-maintainer",
+      "files": {
+        "SKILL.md": "374a1628315906c542c29890e49a6c5179fee050a15296c3f325f28b93ae8b5c",
+        "references/autonomous-delivery.md": "bc5831b555940386fa9ba3825f642bfa1db8c512c749b1f4a3317e8d2d698050",
+        "references/business-verification.md": "0c85c348667b5835a6952e6504c5699ddaab0800fec72c813227e6fa28dbc4b5",
+        "references/execution-efficiency.md": "cce254381e980b5766d223888b6cfcd9fdf7f99ad2fdd418e9410acd3a96f8aa",
+        "references/execution-policy.md": "2b467338fce9cdd8d83ddcf8aca7dde85696735b01c4983c1ebb9de6ffd88995",
+        "references/new-app.md": "c5bf71e938d89896adc321228de0954bace1fc456a3c6ab7520d2f35dd0bb332",
+        "references/release.md": "992982cdc01216d3f49e95c4fa70931fb5661d10ec6dd5bd53917e791780d742",
+        "references/research.md": "b759ab3973393e7e43319e4382a04be641c71ceaa8494d8a6f3780d8c95d985a",
+        "references/resource-lifecycle.md": "ce2bcbd506b0955c746b1e3fc548b816d0c705b1eeab537845ce4cb269e4ae1e",
+        "references/task-context.md": "7d5c06f87c4cc824ae3d93f4bbb22c95717e3e7a98a60ece2b171cf81a385c68",
+        "references/update-app.md": "0240cfdaaf4e46eb3bb88bdc5f090c8b15faad684fe5b3ee7e901d2f994dd2cb"
+      },
+      "changes": {
+        "added": [
+          "references/execution-efficiency.md"
+        ],
+        "modified": [
+          "SKILL.md",
+          "references/autonomous-delivery.md",
+          "references/business-verification.md",
+          "references/execution-policy.md",
+          "references/research.md",
+          "references/task-context.md"
+        ],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-platform-query",
+      "multica_skill_id": "643b7ec9-2b90-4406-955b-8f1f75e92d2f",
+      "path": "rainbond-platform-query",
+      "files": {
+        "SKILL.md": "9f5ca2fde1f68e77a07cfbd8d916146f42f70f95040e6774bcdc518680d20f50",
+        "agents/openai.yaml": "092439e4db22418dccf54d8f8db6925073614023369b433e81f1eb9070a11fce",
+        "evals/01-current-enterprise.expected.yaml": "6bb9a76b73d624cd09145d81babfbd3f95b08f907da3a22fa147d6427fd543cf",
+        "references/generated/runtime-gate.md": "93a0181fbde294e94d121a140d4bf3d6fb3f2f7072f17c8dd46a33345de1faa1",
+        "references/generated/runtime-routing.md": "626789d4f55e8d7efaa8cba6ec232e20a0fda3b5a21f4a39fb5a88ee74cbef63"
+      },
+      "changes": {
+        "added": [],
+        "modified": [],
+        "removed": []
+      }
+    },
+    {
+      "name": "rainbond-template-installer",
+      "multica_skill_id": "bc0426e6-5bb9-4a7c-a858-63f748a49b00",
+      "path": "rainbond-template-installer",
+      "files": {
+        "SKILL.md": "0050a3843fbf47a89ac5de151a6a4da4ef4966c5f9d1a67277378f2dd0c5238a",
+        "references/generated/runtime-gate.md": "20f9ab5c5960e04ee4149cfdb2121bd7093e36485127689700f319effdbc2ee3",
+        "references/generated/runtime-routing.md": "a5a76edcdc47260aa24fc390800995e6976a3207569278aeef29b8a4739c7855",
+        "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
+        "references/output-contract.md": "cd1a8e2677cb8a55e0968f1da1664fd07b543d8032f046fd58bc933915b93544",
+        "references/template-resolution.md": "8952b59df88f17be4205da5636b90452550bbfac984009fc4b518e656d7a077b",
+        "references/template-workflow.md": "250407ec5a3f73b1df2a3ca6e3a06046dff8b51a78da36c879e16e02583f7eb4",
+        "schemas/generated/handoff-context.schema.yaml": "bad7c16234c42719a5c009c206858f4018bcb3e2c557094331d683ded8843c71"
+      },
+      "changes": {
+        "added": [],
+        "modified": [
+          "references/template-workflow.md"
+        ],
+        "removed": []
+      }
+    }
+  ]
+}

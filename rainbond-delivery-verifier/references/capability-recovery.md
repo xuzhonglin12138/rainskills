@@ -31,3 +31,13 @@ Before declaring UI automation unavailable, inspect the execution user's known b
 <!-- rainskills-cli-only:end -->
 
 When capabilities exist but a configuration is wrong, correct the invocation or supported configuration and continue. If a capability truly cannot be restored, report the exact failed invocation, error category, and independent checks already performed. Do not write a generic request for the user to provide a browser session without checking the installed execution path.
+
+## Reuse a verified browser path
+
+If the task supplies runtime-tools.json or an equivalent verified runtime capability record, use its exact package directory, module entry, browser channel and smoke command. Check the current execution identity and launch constraints once; reuse successful results for that unchanged capability context. Read only the relevant package metadata when needed, not the entire tool source or a new installation guide.
+
+An ESM module resolution error is not a browser or application failure: use the documented installed module entry rather than repeatedly varying NODE_PATH. A temporary-directory or sandbox error must be resolved through the host's supported launch/access path. Never set chromiumSandbox:false, --no-sandbox or weaken isolation to make a smoke pass. Keep the original capability error and complete independent non-browser checks; state a real UI evidence gap if no supported path exists.
+
+Plan one core business flow and one required persistence check before running it. Reuse the verified account and returned identifiers; a keyless provider that demonstrably has no capacity should be classified, then select one officially supported alternative rather than sweeping every catalog model. Preserve authentication checks and real outputs, not only HTTP 200.
+
+Use the smallest evidence slice that answers the current question. After two unchanged observations or ten calls investigating the same adapter failure, consolidate facts and select a distinct supported hypothesis within the task. This is a strategy checkpoint, not an automatic request for the user to continue. A summary does not compact model history.

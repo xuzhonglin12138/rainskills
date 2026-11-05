@@ -61,6 +61,8 @@ Choose and verify one complete path before promising it:
 
 A failed Helm parser is not a terminal blocker when the official evidence can still be component-modeled. An unavailable Compose upload is not a reason to ask the user to upload `docker-compose.yml`; do not promise that fallback before verifying the full generated directory can be transferred and consumed. Never switch paths after a partial write without first querying what was created and reporting the residue.
 
+Before execution, use [execution-efficiency.md](execution-efficiency.md) to retain the small evidence record, reuse resolved facts, group independent reads and review stalled hypotheses without ending authorized work. The active Gate remains authoritative; this skill must not borrow another skill-id to invoke batch/recipe/poll.
+
 ## 1. Import components and model the deployment
 
 Create or reuse the target Rainbond application, then model the inventory in dependency order.

@@ -166,3 +166,7 @@ That one belongs to the `/upgrade` market-app upgrade flow.
 ### Direct snapshot reuse
 - if the user wants a new app from a snapshot and does not need a published library record, prefer `rainbond_create_app_from_snapshot_version`
 - do not create a publish draft just to obtain a reusable template from a snapshot
+
+## Reuse resolved publication facts
+
+Record the exact current app, market, source snapshot, version and pending record/event once they are verified. Load only the active publish branch and its live schema; reuse those facts until a scope change, expiry, write or observed error invalidates them. Return record/event IDs, terminal state and relevant changes instead of repeated full template bodies. Unknown writes still require exact read-back, and no summary or efficiency rule bypasses confirmation or changes publication scope.
