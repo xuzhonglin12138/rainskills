@@ -158,6 +158,8 @@ Expected result:
 - `next_handoff = code_build_handoff`
 
 ### H2. External artifact unreachable
+
+First classify the exact image reference and node event: 404/MANIFEST_UNKNOWN means missing tag/manifest, final 401/403 means authorization, 429 means throttling, and timeout/connectivity errors require network evidence. If the image is a platform init/governance image, report a platform backend issue and preserve application dependencies. Do not remove edges, overwrite injected hosts, disable necessary probes or recreate the application to bypass it. Shared database exhaustion or storage blocked tasks also require platform diagnosis and separately authorized repair, not speculative application env/dependency edits.
 Symptoms:
 - build logs fail while downloading GitHub Release assets, native binary packages, package tarballs, language installer binaries, or registry layers
 - image pull events show registry, Docker Hub, or layer download timeouts

@@ -48,6 +48,8 @@ description: "Deploy supplied third-party Compose, Helm, or image-set descriptor
 
 ## 执行边界
 
+显式依赖是交付不变量。源应用、快照和安装实例必须与官方清单的预期依赖边逐项比较；缺边时不得用本地 HOST/PORT、手写 DNS、启动等待脚本或业务通过替代。平台初始化镜像、共享数据库或存储故障应保留拓扑并报告平台阻塞，不能自行删除依赖或切换治理方式绕过。
+
 解析 workspace context 后，按 [deployment workflow](references/deployment-workflow.md) 执行 **per-component image modeling**：Compose、Helm 和 installer-generated topology 都是证据来源，不是必须走的平台黑盒导入路径。配置组件、显式依赖、配置文件与存储后再部署，等待终态，有限修复，并通过真实入口和 UI/core smoke。只有证据匹配已知故障时才读取 [failure-mode playbook](references/failure-mode-playbook.md)。
 
 Helm is evidence, not a deployment path。不得因 Rainbond Helm 解析失败就停止，也不得在没有确认上传全链路时承诺“改用 Compose”；先判断能否根据官方证据逐组件建模。配置、初始化任务、特权能力或存储语义无法完整映射时，在创建裸组件之前停止。

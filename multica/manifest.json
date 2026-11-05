@@ -2,11 +2,11 @@
   "schema_version": 1,
   "repository": "https://github.com/xuzhonglin12138/rainskills",
   "branch": "multica-skills",
-  "deployment_status": "deployed_content_verified",
+  "deployment_status": "candidate_pending_deployment",
   "automatic_deployment": false,
   "runtime_code_base": "0b96778911b2f323558d76c98e373fe73b12f46a",
   "runtime_code_modified": false,
-  "primary_workflow_version": "2.4.0",
+  "primary_workflow_version": "2.5.0",
   "baseline_file": "multica/baseline.json",
   "skills": [
     {
@@ -113,7 +113,7 @@
         "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
         "references/output-contract.md": "760c05279fcb68a5ebb419a24dd52346def9a8e296a06dbf8b90f3e98c8baabd",
         "references/version-operations.md": "2687d8447f3666d6694ca37c536b55964c05917de20278dc6a5dfae93c9fd099",
-        "references/version-workflow.md": "2344d4e4c21d707de91621ad2806bc86db34642edc4bd2db251aa7df6b354cbd"
+        "references/version-workflow.md": "2cd0e5a3103ddb0af220aa7217682bdc4413c5ab2a5547680c93483691c0eb1f"
       },
       "changes": {
         "added": [],
@@ -147,7 +147,7 @@
         "references/generated/runtime-routing.md": "ced0ffda60c44877eb2d947c502232ebcdabd7e7783624fd2fe9c52030e029cf",
         "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
         "references/output-contract.md": "077bd111203d6ae91be7b3ac5438df94702351ea9cb5a830becde11ac3e7e9f4",
-        "references/verification-rules.md": "014bb1f45a5939f6abb89415c7f7014c81578dad3c49c5eea26f015ebcb54d58",
+        "references/verification-rules.md": "a03527c47718e60edd2a22972ed4754a84dba2016e5c28309754915d3c187f89",
         "schemas/delivery-probe-input.schema.yaml": "7838d27eb94ad02a0afce585c9ac7a3f354a51cdee8e5d8c578ace389dba1e31",
         "schemas/delivery-probe-policy.schema.yaml": "881c77355d11e33612f9f8461ed0ecde3e76f51dcc5588544ebc7375f3113995",
         "schemas/delivery-probe-result.schema.yaml": "8653e162b9fbadc075a1a9a501ffb6965d0a9a175f94cf6d5a5b435cd8f4c0d5",
@@ -159,7 +159,8 @@
       "changes": {
         "added": [],
         "modified": [
-          "references/capability-recovery.md"
+          "references/capability-recovery.md",
+          "references/verification-rules.md"
         ],
         "removed": []
       }
@@ -199,7 +200,7 @@
         "references/investigation-efficiency.md": "4fc8a6ad4008ad60f0284f33f957691b2514934462be3306d4267d808ffe3d4f",
         "references/operational-reference.md": "ee89c2b6327592eac13b0fd57cb0130c8a90dfe83e1b2bb04d95b4215985275d",
         "references/output-contract.md": "5514fd1f64a0137a5904f15e60e8780820e23b91b9c9be9a7eab83de760b920f",
-        "references/root-cause-rules.md": "28620c454acebd4dd2727c8449bfbf74fae12c1cc7607e4d818b117cf6a765d8",
+        "references/root-cause-rules.md": "b1c40b98120519f46fa626dbd7d2674cffed07428bc7f116e29de3fedb9ebd14",
         "schemas/generated/component-recipe.schema.yaml": "95eedde6258a0675890eaca247922170c17cad89d29a164be057a38cd4a23734",
         "schemas/generated/confirmed-batch.schema.yaml": "d7c3803494650833e1f6d073fa954910ec12c1da8ae5f3f8f5172c626ff84490",
         "schemas/generated/handoff-context.schema.yaml": "bad7c16234c42719a5c009c206858f4018bcb3e2c557094331d683ded8843c71",
@@ -213,7 +214,8 @@
           "references/investigation-efficiency.md"
         ],
         "modified": [
-          "SKILL.md"
+          "SKILL.md",
+          "references/root-cause-rules.md"
         ],
         "removed": []
       }
@@ -223,11 +225,11 @@
       "multica_skill_id": "fa010b16-7a36-49d3-ab64-bb1317c546fa",
       "path": "rainbond-opensource-app-deploy",
       "files": {
-        "SKILL.md": "3b57778f3b66f1b07aa15a9429ada419a02041e92a1485e46090bcd60d5d6b73",
+        "SKILL.md": "497693ddb034bdcd2c51218b2bb9ac3293e5e8df175acc55ec51b60fb3fa3447",
         "agents/openai.yaml": "75764623ed878173730d3b74b72e46a9f6411e4647d23fcfec10a13fa2f1efcc",
-        "references/deployment-workflow.md": "f8bf97f81e3007575ce0789a04ebba5e3717a4de98acfbba454e79772027fde7",
+        "references/deployment-workflow.md": "2df469c10dd59b7058fbe407d5b36f52716a45401615edbbb8546d107363c7c3",
         "references/execution-efficiency.md": "182e68432fd7ef9504ac647543d0557647187db0f91db6d7a2f0e62dfe7f942b",
-        "references/failure-mode-playbook.md": "63a40c79f18f3555ec7043fb5fcc39d30fdea1b02ade06c27e46a97775c85bef",
+        "references/failure-mode-playbook.md": "cc3260953a85f34617f3e130c6b75003816e339fa92c8dc0da5fa1a579dffd24",
         "references/generated/runtime-gate.md": "443778e75a57d0bda8660b2278e2efc2f5753a9641c3ace4272821d27d8d37db",
         "references/generated/runtime-routing.md": "eb405a215a0ff0448755431b518aa3d6d62880e52f7693a4bdfb6c2c2a45e047",
         "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
@@ -239,7 +241,8 @@
         ],
         "modified": [
           "SKILL.md",
-          "references/deployment-workflow.md"
+          "references/deployment-workflow.md",
+          "references/failure-mode-playbook.md"
         ],
         "removed": []
       }
@@ -249,20 +252,22 @@
       "multica_skill_id": "8b392a06-5a35-492b-8cd7-5a4a752e4c27",
       "path": "multica/skills/rainbond-opensource-maintainer",
       "files": {
-        "SKILL.md": "374a1628315906c542c29890e49a6c5179fee050a15296c3f325f28b93ae8b5c",
+        "SKILL.md": "ffaa558adffb59ef43c07591b6e6a16025814b2f4de78fa4949de1ced2278aa8",
         "references/autonomous-delivery.md": "bc5831b555940386fa9ba3825f642bfa1db8c512c749b1f4a3317e8d2d698050",
         "references/business-verification.md": "0c85c348667b5835a6952e6504c5699ddaab0800fec72c813227e6fa28dbc4b5",
         "references/execution-efficiency.md": "cce254381e980b5766d223888b6cfcd9fdf7f99ad2fdd418e9410acd3a96f8aa",
-        "references/execution-policy.md": "2b467338fce9cdd8d83ddcf8aca7dde85696735b01c4983c1ebb9de6ffd88995",
+        "references/execution-policy.md": "df221a0d5a6f524b38ff7e67ec352a8779df7be6968eb697e164dcc4d4c01f62",
         "references/new-app.md": "c5bf71e938d89896adc321228de0954bace1fc456a3c6ab7520d2f35dd0bb332",
-        "references/release.md": "992982cdc01216d3f49e95c4fa70931fb5661d10ec6dd5bd53917e791780d742",
+        "references/release.md": "0e763e650144f1c4edb4a7714652ec0549ddeb756531ba3bc5354c5f6299f45a",
         "references/research.md": "b759ab3973393e7e43319e4382a04be641c71ceaa8494d8a6f3780d8c95d985a",
-        "references/resource-lifecycle.md": "ce2bcbd506b0955c746b1e3fc548b816d0c705b1eeab537845ce4cb269e4ae1e",
-        "references/task-context.md": "7d5c06f87c4cc824ae3d93f4bbb22c95717e3e7a98a60ece2b171cf81a385c68",
-        "references/update-app.md": "0240cfdaaf4e46eb3bb88bdc5f090c8b15faad684fe5b3ee7e901d2f994dd2cb"
+        "references/resource-lifecycle.md": "805600b0796ec858182826a6105407a930e05a1d7b5b2e068f393f15adcbd972",
+        "references/task-context.md": "7354218f4a3f600f7253f896e76033916ea8bf66c4a74b892f03fc8973298924",
+        "references/update-app.md": "0240cfdaaf4e46eb3bb88bdc5f090c8b15faad684fe5b3ee7e901d2f994dd2cb",
+        "references/delivery-integrity.md": "5e1caee2e0ba0de35124b65c54c02fe6b8dfdf3c21e8a2c6e2eb8b8f75ab3427"
       },
       "changes": {
         "added": [
+          "references/delivery-integrity.md",
           "references/execution-efficiency.md"
         ],
         "modified": [
@@ -270,7 +275,9 @@
           "references/autonomous-delivery.md",
           "references/business-verification.md",
           "references/execution-policy.md",
+          "references/release.md",
           "references/research.md",
+          "references/resource-lifecycle.md",
           "references/task-context.md"
         ],
         "removed": []
@@ -304,7 +311,7 @@
         "references/generated/user-result.md": "644d541cf75233157acd8f656914ae460fa523f55297b0870b58a4e670850a16",
         "references/output-contract.md": "cd1a8e2677cb8a55e0968f1da1664fd07b543d8032f046fd58bc933915b93544",
         "references/template-resolution.md": "8952b59df88f17be4205da5636b90452550bbfac984009fc4b518e656d7a077b",
-        "references/template-workflow.md": "250407ec5a3f73b1df2a3ca6e3a06046dff8b51a78da36c879e16e02583f7eb4",
+        "references/template-workflow.md": "86569e4b2668410f52170cb933ab57c20e1f4792fafa55a9661ddd9412310c1d",
         "schemas/generated/handoff-context.schema.yaml": "bad7c16234c42719a5c009c206858f4018bcb3e2c557094331d683ded8843c71"
       },
       "changes": {

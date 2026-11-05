@@ -18,6 +18,8 @@ Use this to answer:
 
 ### 2. Creating a snapshot
 
+For multi-component application delivery, compare the expected dependency edges with the live source and the resulting snapshot/template, using role-based component mapping. Missing or unreadable dependency evidence blocks publishing a qualified artifact. Local HOST/PORT envs and successful runtime smoke do not replace declared dependencies. Configuration/script/image/dependency/storage changes invalidate affected old acceptance evidence; bind each revision to its exact snapshot and re-verify rather than reusing results from another artifact with the same version label.
+
 There are two safe paths.
 
 #### Path A: direct snapshot creation

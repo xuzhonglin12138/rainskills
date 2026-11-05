@@ -1,12 +1,12 @@
 ---
 name: rainbond-opensource-maintainer
-version: 2.4.0
+version: 2.5.0
 description: "自主按官方正常运行形态制作 Rainbond 开源应用并完成真实业务验证，主动排障并归档；用户明确要求发布时再维护既有市场条目。用于应用制作、部署、跟版与市场维护；待规划、只读请求不启动变更。"
 ---
 
 # 开源应用制作与维护
 
-先读取 [任务与固定上下文](references/task-context.md)，按其入口确认当前任务范围、Agent 配置、对象绑定和运营仓库实际 Git commit；应用制作开始时必读 [自主交付规则](references/autonomous-delivery.md)。用户仅给名称时，识别官方项目并查 apps/<app>.json；不要把名称匹配当作市场归属证据。
+每次新建或恢复运行，先读取当前 Issue 正文和最新用户纠正要求，再读取 [任务与固定上下文](references/task-context.md) 与 [交付完整性门槛](references/delivery-integrity.md)。开工摘要必须写实际加载的本技能版本、SOURCE.json commit、本轮目标及需纠正的旧结论；历史摘要、评论送出或运行开始均不证明新要求已执行。按任务上下文确认 Agent 配置、对象绑定和运营仓库实际 Git commit；应用制作开始时必读 [自主交付规则](references/autonomous-delivery.md)。用户仅给名称时，识别官方项目并查 apps/<app>.json；不要把名称匹配当作市场归属证据。
 
 本技能负责编排。Rainskills 的运行门禁、context、确认和传输仍由真正执行步骤的基础技能负责，使用其真实 skill-id，不为本技能伪造 CLI 注册身份。
 
@@ -15,6 +15,7 @@ description: "自主按官方正常运行形态制作 Rainbond 开源应用并�
 | 当前工作 | 读取 |
 |---|---|
 | 简短任务、环境迁移与历史对象绑定 | [task-context.md](references/task-context.md) |
+| 开工、恢复、源应用验收、快照、市场安装及收尾前的完整性门槛 | [delivery-integrity.md](references/delivery-integrity.md) |
 | 阶段读取、调查检查点与模型往返控制 | [execution-efficiency.md](references/execution-efficiency.md) |
 | 自主推进、正常部署与阻塞判断 | [autonomous-delivery.md](references/autonomous-delivery.md) |
 | 探针、浏览器与真实业务验证 | [business-verification.md](references/business-verification.md) |

@@ -62,6 +62,10 @@ Do not repair a dependency that is already self-provisioning successfully.
 
 After a confirmed terminal pull failure, try at most one approved registry/proxy correction. If the same image remains unreachable, stop instead of looping.
 
+Classify the exact registry/repository/tag/digest first. A 404/MANIFEST_UNKNOWN requires checking the tag and its generation/configuration; a final 401/403 requires authorization diagnosis; 429 requires bounded backoff; timeouts/connectivity failures require node-side network evidence. A normal registry token challenge is not final auth failure. Do not treat every pull error as slow networking or test a mirror only from the agent host.
+
+For platform auxiliary images such as rbd-init-probe, preserve explicit dependencies and the normal application model. Do not remove edges, replace injected connection variables with local addresses, change governance mode, disable necessary probes or repeatedly recreate apps to avoid the platform failure. Report the exact reference and event; perform platform repair only with separate authorization. Shared database connection exhaustion or NFS blocked tasks likewise stop application writes rather than trigger application-model changes.
+
 ## Secure-cookie last mile
 
 **Evidence:** the UI loads, but login loops, session cookies disappear, or callbacks redirect to the wrong scheme or host after passing through the external gateway.

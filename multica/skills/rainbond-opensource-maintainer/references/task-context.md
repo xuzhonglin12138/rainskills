@@ -2,6 +2,8 @@
 
 ## 开工读取
 
+先读取当前 Issue 正文和最新用户要求，执行 [交付完整性门槛](delivery-integrity.md)。当前任务描述优先于冲突的旧会话摘要；开工记录实际 Skill 版本和 SOURCE.json commit，不能用执行机其他目录的版本代替任务实际装载版本。
+
 从 Multica 项目资源定位运营仓库，核对 remote 并固定本轮 commit。无项目资源的聊天使用 codex/opensource-app-agent 最新远端 commit；禁止依赖用户 Mac 路径、未推送文件或过期检出目录。
 
 依次读取 agents/opensource-app-maintainer/profile.json、scope-bindings.json 和本应用档案；readiness.json 仅复用仍与当前身份和范围匹配的能力证据。runtime-tools.json 提供受控 CLI、浏览器及依赖基线，不在普通任务里重复执行安装维修。

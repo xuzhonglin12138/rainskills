@@ -100,6 +100,8 @@ Selection policy:
 
 ## Error Handling Rules
 
+For multi-component template acceptance, compare the template's expected component-role dependency edges with the installed app's live edges after mapping new service IDs. Missing or unavailable edge evidence fails acceptance even when every component runs and business calls work through hand-written addresses. Preserve failed verification resources until diagnosis or an explicitly authorized cleanup decision; do not silently delete/recreate the target to bypass a platform init-image failure.
+
 ### Invalid `source`
 Only allow:
 - `local`

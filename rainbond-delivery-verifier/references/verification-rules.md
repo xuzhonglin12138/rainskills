@@ -20,6 +20,10 @@ This skill must not:
 
 ## Verification Principles
 
+### 0. Verify the declared dependency model
+
+Compare expected dependency edges from the verified inventory/template with live dependency evidence, mapping installed components by role. Missing or unknown required edges fail delivery even if the containers run, local HOST/PORT envs allow communication, or business smoke succeeds. Record expected/actual/missing edges. A startup wait script does not restore Rainbond dependencies. Source, snapshot/template and installed-instance evidence must describe the same configuration revision; affected previous acceptance expires after a topology, script, env, port, image or storage change.
+
 ### 1. Deployment convergence is not the same as component existence
 Do not declare success only because components exist.
 

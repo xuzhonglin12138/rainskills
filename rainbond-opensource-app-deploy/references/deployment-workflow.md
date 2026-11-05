@@ -115,6 +115,8 @@ Secrets must be generated or injected through the authorized protected configura
 
 ## 3. Deploy and wait for terminal build states
 
+Before deploy and final acceptance, compare the expected dependency edges from the official inventory with live dependency summaries. Preserve consumer/provider identity and verify connection-env injection and local override conflicts. A missing edge is a delivery blocker even if direct DNS, local HOST/PORT envs, a startup wait script or business smoke works. Never delete dependencies or disable governance/probes to bypass a platform init-image, database or storage failure. Keep the event and report the platform blocker; host/platform repair requires its own authorization.
+
 Deploy only after the step 1 readiness gates pass. Use `rainbond_operate_app` for the deployment. Use `rainbond_wait_for_build_completion(timeout=60)` for each bounded read of the same event. For an authorized deployment, continue waiting in the current turn on `status=running` until a terminal result, cancellation, or a real blocker. Follow the generated Runtime Gate for read transport failures; never replay the build or deployment write because a wait timed out.
 
 - Keep waiting with the same anchored event while the tool reports `running`.
@@ -151,6 +153,8 @@ Budget rules:
 - Repeated identical read-only checks without new anchored evidence do not count as progress.
 
 ## 6. Pass the delivery gate
+
+For template delivery, compare expected edges at all three stages: live source app, frozen snapshot/template, and installed app after mapping new IDs by component role. Record missing/extra edges; missing or unavailable dependency evidence fails acceptance. Changes to scripts, dependencies, ports, env, storage or images invalidate affected previous evidence. Do not publish, clean up the only verification instance or report complete against stale evidence.
 
 Completion requires all of the following:
 
