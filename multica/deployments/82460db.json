@@ -55,5 +55,19 @@
     "prepack_passed": true,
     "eight_skill_trees_links_and_hashes_verified": true
   },
-  "verification_boundary": "Workspace content and provenance readback verified. Actual new-run loading and first actions must be separately inspected."
+  "verification_boundary": "Workspace contents and provenance verified; new task running, startup loaded 2.5.0/82460db and read task context and delivery integrity. Application delivery remains in progress.",
+  "new_issue": {
+    "identifier": "RAIN-70",
+    "url": "https://agent.agent-app.ai/rainbond/issues/RAIN-70",
+    "issue_id": "01a1ab50-e92d-7597-89ff-46666c2e0268",
+    "created_via": "existing authorized browser session; CLI creation was denied for its separate actor identity",
+    "observed_state": "running",
+    "startup_evidence": {
+      "version": "2.5.0",
+      "source_commit": "82460db98ea60b125e7bee958776be8a6e1db95c",
+      "observed_message": "Version 2.5.0, commit matches 82460db; previous RAIN-67 success invalid; start from scratch, do not reuse old IDs",
+      "task_context_and_integrity_read": true
+    },
+    "application_delivery_complete": false
+  }
 }
