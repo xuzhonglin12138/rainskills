@@ -1,0 +1,59 @@
+{
+  "source_commit": "82460db98ea60b125e7bee958776be8a6e1db95c",
+  "workflow_version": "2.5.0",
+  "deployed_on": "2026-11-05",
+  "authorization": "User requested correcting the curation Skills and dispatching a fresh Nightingale task after deleting previous erroneous data",
+  "skills": [
+    {
+      "name": "rainbond-app-assistant",
+      "id": "813c2078-43b5-4831-aa9a-ba8d9c6593a1",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-app-version-assistant",
+      "id": "c8d7a5be-53b7-4ae6-9532-1bbf2d3eb0df",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-delivery-verifier",
+      "id": "f6bd0882-ea11-4cf6-a3ad-e650bff7f530",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-fullstack-troubleshooter",
+      "id": "b42d2209-6687-4682-b4e7-95acee9c74f1",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-opensource-app-deploy",
+      "id": "fa010b16-7a36-49d3-ab64-bb1317c546fa",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-opensource-maintainer",
+      "id": "8b392a06-5a35-492b-8cd7-5a4a752e4c27",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-platform-query",
+      "id": "643b7ec9-2b90-4406-955b-8f1f75e92d2f",
+      "content_and_source_readback_verified": true
+    },
+    {
+      "name": "rainbond-template-installer",
+      "id": "bc0426e6-5bb9-4a7c-a858-63f748a49b00",
+      "content_and_source_readback_verified": true
+    }
+  ],
+  "agent_instructions_guard_added": true,
+  "enabled_bindings_verified": 8,
+  "runtime_model_access_and_concurrency_preserved": true,
+  "runtime_installation_modified": false,
+  "platform_code_modified": false,
+  "checks": {
+    "related_tests_passed": 36,
+    "prepack_passed": true,
+    "eight_skill_trees_links_and_hashes_verified": true
+  },
+  "verification_boundary": "Workspace content and provenance readback verified. Actual new-run loading and first actions must be separately inspected."
+}
