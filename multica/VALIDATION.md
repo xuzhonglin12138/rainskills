@@ -10,6 +10,8 @@
 - 范围：bin、contracts、scripts、install.sh、package.json、package-lock.json和dsh相对运行修复基线无差异。本轮新增修改仅Skill Markdown及multica分发/审阅元数据。
 - 工作树差异检查：git diff --check通过。
 
-## 尚未执行
+## 候选验证时尚未执行（同步前记录）
 
 没有更新Multica Skill、Agent、项目资源或运行时；没有重装执行机、修改鉴权、部署应用或创建线上评测任务。token降低幅度尚未经真实任务验证。后续须用户明确下令，才可按README同步固定commit并回读验证。
+
+2026-11-05用户随后明确授权同步，线上文件回读结果见[部署记录](deployments/c0e24b3.json)；本记录的725项测试对应完全相同的Skill内容。没有启动应用或模型性能评测任务。

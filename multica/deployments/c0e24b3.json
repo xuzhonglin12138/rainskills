@@ -1,0 +1,61 @@
+{
+  "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82",
+  "changed_content_files": 15,
+  "skills": [
+    {
+      "id": "813c2078-43b5-4831-aa9a-ba8d9c6593a1",
+      "name": "rainbond-app-assistant",
+      "verified_files": 81,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "c8d7a5be-53b7-4ae6-9532-1bbf2d3eb0df",
+      "name": "rainbond-app-version-assistant",
+      "verified_files": 7,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "f6bd0882-ea11-4cf6-a3ad-e650bff7f530",
+      "name": "rainbond-delivery-verifier",
+      "verified_files": 27,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "b42d2209-6687-4682-b4e7-95acee9c74f1",
+      "name": "rainbond-fullstack-troubleshooter",
+      "verified_files": 38,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "fa010b16-7a36-49d3-ab64-bb1317c546fa",
+      "name": "rainbond-opensource-app-deploy",
+      "verified_files": 9,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "8b392a06-5a35-492b-8cd7-5a4a752e4c27",
+      "name": "rainbond-opensource-maintainer",
+      "verified_files": 11,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "643b7ec9-2b90-4406-955b-8f1f75e92d2f",
+      "name": "rainbond-platform-query",
+      "verified_files": 5,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    },
+    {
+      "id": "bc0426e6-5bb9-4a7c-a858-63f748a49b00",
+      "name": "rainbond-template-installer",
+      "verified_files": 8,
+      "source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82"
+    }
+  ],
+  "agent_configuration_unchanged": true,
+  "deployed_on": "2026-11-05",
+  "authorization": "User explicitly requested updating Multica Skills after candidate review",
+  "verification_scope": "workspace_skill_content_and_source_metadata_readback",
+  "actual_task_or_model_run_executed": false,
+  "agent_runtime": "dsh",
+  "runtime_installation_modified": false
+}

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "https://github.com/xuzhonglin12138/rainskills",
   "branch": "multica-skills",
-  "deployment_status": "candidate_waiting_for_user_deployment_command",
+  "deployment_status": "deployed_content_verified",
   "automatic_deployment": false,
   "runtime_code_base": "0b96778911b2f323558d76c98e373fe73b12f46a",
   "runtime_code_modified": false,
@@ -315,5 +315,7 @@
         "removed": []
       }
     }
-  ]
+  ],
+  "deployed_source_commit": "c0e24b3f0c0573ef02d56bd360ca21a4ab23ce82",
+  "deployment_record": "multica/deployments/c0e24b3.json"
 }
