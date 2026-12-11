@@ -108,8 +108,18 @@ async function executeBatch(input, { validate, call, signal, isSatisfied = async
       const unknown = error.code === "E_WRITE_RESULT_UNKNOWN" || error.exitCode === EXIT.TRANSPORT;
       output.steps[index] = { key: step.key, status: unknown ? "unknown" : "failed" };
       output.status = unknown ? "unknown" : output.completed ? "partial" : "failed";
-      const code = unknown ? "E_WRITE_RESULT_UNKNOWN" : ["E_CANCELLED", "E_PLAN_STALE"].includes(error.code) ? error.code : "E_PLATFORM";
-      output.blocker = { key: step.key, code, next_action: unknown ? "query_state" : "inspect_error" };
+      const code = unknown
+        ? "E_WRITE_RESULT_UNKNOWN"
+        : ["E_CANCELLED", "E_PLAN_STALE", "E_CONFLICT", "E_RATE_LIMIT"].includes(error.code)
+          ? error.code
+          : "E_PLATFORM";
+      const isBlockingConflict = code === "E_CONFLICT" || code === "E_RATE_LIMIT";
+      output.blocker = {
+        key: step.key,
+        code,
+        next_action: unknown ? "query_state" : isBlockingConflict ? "stop_and_report_blocker" : "inspect_error",
+        ...(isBlockingConflict ? { retryable: false } : {}),
+      };
       await onProgress(output);
       return boundedResult(output);
     }
