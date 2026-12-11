@@ -106,11 +106,40 @@ function buildCommand(skillId, command) {
   };
   if (command === "list") return { argv: commandArgv(skillId, "list", "--prefix", "<tool-prefix>") };
   if (command === "describe") return { argv: commandArgv(skillId, "describe", "<tool-name>") };
-  if (command === "read") return { argv: commandArgv(skillId, "read", "<tool>", "--input", "-"), stdin_schema_source: "tool-catalog" };
-  if (command === "query") return { argv: commandArgv(skillId, "query", "<tool>", "--input", "-"), stdin_schema_source: "platform-query-allowlist" };
+  if (command === "read") return {
+    argv: commandArgv(skillId, "read", "<tool>", "--input", "-"),
+    stdin_schema_source: "tool-catalog",
+    stdin_tip: "Read-only tools accept optional detail_level='compact' to keep responses concise.",
+  };
+  if (command === "query") return {
+    argv: commandArgv(skillId, "query", "<tool>", "--input", "-"),
+    stdin_schema_source: "platform-query-allowlist",
+    allowlist: [
+      "rainbond_get_current_user",
+      "rainbond_query_enterprises",
+      "rainbond_query_teams",
+      "rainbond_query_regions",
+      "rainbond_query_apps",
+      "rainbond_get_team_apps",
+      "rainbond_query_components",
+      "rainbond_get_app_health_overview",
+      "rainbond_get_component_summary",
+    ],
+    stdin_examples: {
+      team_apps: { team_name: "<team>", region_name: "<region>" },
+      app_health: { team_name: "<team>", region_name: "<region>", app_id: 1, detail_level: "compact" },
+      component_summary: { team_name: "<team>", region_name: "<region>", app_id: 1, service_id: "<service_id>", detail_level: "compact" },
+    },
+  };
   if (command === "snapshot") return {
     argv: commandArgv(skillId, "snapshot", "<runtime|app|component|delivery>", "--input", "-"),
     stdin_schema_source: "rainskills.read-snapshot.v1.request",
+    stdin_example: {
+      schema: "rainskills.read-snapshot.v1.request",
+      scope: "app",
+      target: { team_name: "<team>", region_name: "<region>", app_id: 1 },
+      reads: [{ tool: "rainbond_get_app_health_overview", arguments: { team_name: "<team>", region_name: "<region>", app_id: 1, detail_level: "compact" } }],
+    },
   };
   if (command === "poll") return {
     argv: commandArgv(skillId, "poll", "<read-tool>", "--input", "-"),

@@ -50,6 +50,8 @@ const PLATFORM_QUERY_TO_RESOURCE = Object.freeze({
   rainbond_query_apps: "apps",
   rainbond_get_team_apps: "team-apps",
   rainbond_query_components: "components",
+  rainbond_get_app_health_overview: "app-health",
+  rainbond_get_component_summary: "component-summary",
 });
 const ENTERPRISE_SCOPED_PLATFORM_QUERY_TOOLS = new Set([
   "rainbond_query_teams",
@@ -154,7 +156,32 @@ function loadConfig({
   return config;
 }
 
+function formatCliHelp(subcommand) {
+  const examples = {
+    query: 'echo \'{"team_name":"<team>","region_name":"<region>","app_id":1}\' | node "$HOME/.rainbond/bin/rainskills-tools.js" query rainbond_get_app_health_overview --input - --skill-id rainbond-platform-query',
+    read: 'echo \'{"team_name":"<team>","region_name":"<region>","app_id":1,"detail_level":"compact"}\' | node "$HOME/.rainbond/bin/rainskills-tools.js" read rainbond_get_app_health_overview --input - --skill-id <skill>',
+    context: 'echo \'{"required":["enterprise","workspace"]}\' | node "$HOME/.rainbond/bin/rainskills-tools.js" context resolve --input - --skill-id <skill>',
+    snapshot: 'echo \'{"schema":"rainskills.read-snapshot.v1.request","scope":"app","target":{"team_name":"<team>","region_name":"<region>","app_id":1},"reads":[{"tool":"rainbond_get_app_health_overview","arguments":{"team_name":"<team>","region_name":"<region>","app_id":1}}]}\' | node "$HOME/.rainbond/bin/rainskills-tools.js" snapshot app --input - --skill-id <skill>',
+    watch: 'See schemas/generated/watch.schema.yaml in the active Skill directory.',
+    workflow: 'See schemas/generated/deployment-workflow.schema.yaml in the active Skill directory.',
+    list: 'node "$HOME/.rainbond/bin/rainskills-tools.js" list --prefix rainbond_ --skill-id <skill>',
+    describe: 'node "$HOME/.rainbond/bin/rainskills-tools.js" describe <tool-name> --skill-id <skill>',
+  };
+  return {
+    schema: "rainskills.tools-help.v1",
+    cli_version: CLI_VERSION,
+    platform_query_allowlist: Object.keys(PLATFORM_QUERY_TO_RESOURCE),
+    subcommand: subcommand || null,
+    examples: subcommand && examples[subcommand] ? { [subcommand]: examples[subcommand] } : examples,
+    note: "All JSON commands read arguments from stdin via --input -. Do not inspect ~/.rainbond/lib source files.",
+  };
+}
+
 function parseCommand(args) {
+  if (args.includes("--help") || args.includes("-h")) {
+    const firstPositional = args.find((arg) => !arg.startsWith("-")) || null;
+    return { command: "help", subcommand: firstPositional };
+  }
   if (args.includes("--operation-id") || args.includes("--environment-id")) {
     throw new BridgeError("--operation-id and --environment-id are no longer supported", EXIT.USAGE);
   }
@@ -319,7 +346,7 @@ function platformQueryIntent(toolName, argumentsValue) {
   for (const field of ["enterprise_id", "team_id"]) {
     if (argumentsValue[field] !== undefined) intent[field] = argumentsValue[field];
   }
-  if (toolName === "rainbond_query_components" && argumentsValue.app_id === undefined) {
+  if (["rainbond_query_components", "rainbond_get_app_health_overview", "rainbond_get_component_summary"].includes(toolName) && argumentsValue.app_id === undefined) {
     throw new BridgeError("platform query app_id must be a positive integer", EXIT.USAGE);
   }
   if (argumentsValue.app_id !== undefined) {
@@ -1699,6 +1726,10 @@ async function main(args = process.argv.slice(2)) {
   const cancel = () => controller.abort();
   try {
     command = parseCommand(args);
+    if (command.command === "help") {
+      process.stdout.write(`${JSON.stringify(formatCliHelp(command.subcommand), null, 2)}\n`);
+      return;
+    }
     command.signal = controller.signal;
     if (["poll", "watch", "batch", "recipe", "workflow"].includes(command.command)) {
       process.once("SIGINT", cancel);

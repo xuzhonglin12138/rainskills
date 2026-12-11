@@ -74,21 +74,21 @@ test("every business Skill uses the single-runtime CLI contract", () => {
       ? ["query"]
       : ["context_resolve", "read", "call", "call_confirm"];
     if (skillId === "rainbond-platform-query") {
-      assert.deepEqual(current.input_commands, {
-        query: {
-          argv: [
-            "node",
-            "<home>/.rainbond/bin/rainskills-tools.js",
-            "query",
-            "<tool>",
-            "--input",
-            "-",
-            "--skill-id",
-            "rainbond-platform-query",
-          ],
-          stdin_schema_source: "platform-query-allowlist",
-        },
-      });
+      assert.deepEqual(Object.keys(current.input_commands), ["query"]);
+      assert.deepEqual(current.input_commands.query.argv, [
+        "node",
+        "<home>/.rainbond/bin/rainskills-tools.js",
+        "query",
+        "<tool>",
+        "--input",
+        "-",
+        "--skill-id",
+        "rainbond-platform-query",
+      ]);
+      assert.equal(current.input_commands.query.stdin_schema_source, "platform-query-allowlist");
+      assert(current.input_commands.query.allowlist.includes("rainbond_get_app_health_overview"));
+      assert(current.input_commands.query.allowlist.includes("rainbond_get_component_summary"));
+      assert.equal(current.input_commands.query.stdin_examples.app_health.detail_level, "compact");
     }
     for (const command of commandNames) {
       const argv = current.input_commands[command].argv.slice(2)

@@ -12,6 +12,7 @@ import {
   renderRuntimeGate,
   renderRuntimeRouting,
 } from "./lib/runtime-contracts.mjs";
+import { collectToolReferences } from "./export-tool-references.mjs";
 
 const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EMBEDDED_SKILLS = [
@@ -400,6 +401,15 @@ function buildEmbeddedProfile({ source_root: sourceRoot, output, revision }) {
   fs.writeFileSync(referencePath, embeddedTransportReference(), { encoding: "utf8", mode: 0o600 });
   assertEmbeddedSafe(resolvedOutput);
 
+  const toolRefs = collectToolReferences(resolvedSource);
+  const skillTools = Object.fromEntries(EMBEDDED_SKILLS.map((skillId) => [skillId, []]));
+  for (const [toolName, skillList] of toolRefs.entries()) {
+    for (const skillId of skillList) {
+      if (skillTools[skillId]) skillTools[skillId].push(toolName);
+    }
+  }
+  for (const skillId of EMBEDDED_SKILLS) skillTools[skillId].sort();
+
   const manifest = {
     manifest_version: 1,
     profile: "embedded",
@@ -408,6 +418,7 @@ function buildEmbeddedProfile({ source_root: sourceRoot, output, revision }) {
     content_sha256: contentDigest(resolvedOutput),
     generator_version: 1,
     skills: EMBEDDED_SKILLS,
+    skill_tools: skillTools,
     runtime_contract: EMBEDDED_RUNTIME_CONTRACT,
   };
   fs.writeFileSync(

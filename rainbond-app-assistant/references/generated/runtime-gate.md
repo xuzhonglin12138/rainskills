@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: de380972c8434a08c9311271d60fdeadbda51c67e530e37afddc5377b975263e -->
+<!-- source-sha256: 920dea87a578d8f9dedabdd325e9cd71166ad0e6fab7acf930eba563fca5f9be -->
 <!-- profile: cli -->
 <!-- rainskills-runtime-gate:start -->
 # 单运行环境 CLI 门禁（生成文件）
@@ -8,7 +8,7 @@
 
 运行状态的 `package_version` 必须与命令契约的 package_version 完全一致；缺失或不一致时先执行固定版本 `rainskills@0.1.50` 的更新/修复流程。不得在版本错配时继续业务调用。
 
-`integrity.status=failed` 或 `repair_required=true` 时先修复同版本安装。固定 launcher 与 argv 无需搜索；禁止探测 rainskills.js 或执行 npm root -g。沙箱访问受保护目录走宿主授权，不能改权限或复制状态。
+`integrity.status=failed` 或 `repair_required=true` 先修同版本。固定 launcher 禁探测/跑 npm root -g/读 `~/.rainbond/` 源码或扫 `evals/`；查格式用 `--help` 或 `describe`，只读优先 `"detail_level":"compact"`。沙箱走宿主授权，不改权限或复制状态。
 
 ## 按需读取
 

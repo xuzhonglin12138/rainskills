@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: e639d9ad2a8d206b9f258d01d62014e388944f424bd3addbbb474fcc1de3671e -->
+<!-- source-sha256: f0737ecb910225f00b746116347be8e9c2c81d8e06207b2d8ac87da2f6d39025 -->
 <!-- profile: cli -->
 # Fixed CLI commands (on demand)
 
@@ -102,7 +102,8 @@ Read only the command required by this phase. These argv are exact; substitute d
         "--skill-id",
         "rainbond-scheduled-task"
       ],
-      "stdin_schema_source": "tool-catalog"
+      "stdin_schema_source": "tool-catalog",
+      "stdin_tip": "Read-only tools accept optional detail_level='compact' to keep responses concise."
     },
     "call": {
       "argv": [

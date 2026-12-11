@@ -28,8 +28,9 @@ Answer explicit, read-only platform questions with exactly the requested scope. 
 1. Current enterprise → `rainbond_query_enterprises({})`.
 2. Teams → `rainbond_query_teams({})`; regions/clusters → `rainbond_query_regions({})`; all apps → `rainbond_query_apps({})`.
 3. Apps in one workspace → `rainbond_get_team_apps({team_name, region_name})` using explicit or previously observed names.
-4. Components → `rainbond_query_components({app_id})`. Normalize a decimal string to a positive integer; reject `app-123`. Missing valid `app_id` stops before any broader query.
-5. Enterprise identity is internal CLI context. Do not ask the user for `enterprise_id` or expose the identity-resolution response.
+4. Components metadata → `rainbond_query_components({app_id})`. Normalize a decimal string to a positive integer; reject `app-123`. Missing valid `app_id` stops before any broader query.
+5. Runtime status & health check → `rainbond_get_app_health_overview({team_name, region_name, app_id, detail_level: "compact"})` (preferred for app/component runtime status and anomaly checks) or `rainbond_get_component_summary({team_name, region_name, app_id, service_id, detail_level: "compact"})` for a single component. Never switch to `rainbond-fullstack-troubleshooter` just to read basic running/stopped status.
+6. Enterprise identity is internal CLI context. Do not ask the user for `enterprise_id` or expose the identity-resolution response.
 
 ## Hard stops
 
@@ -45,11 +46,11 @@ Answer explicit, read-only platform questions with exactly the requested scope. 
 
 ## Output selection
 
-State the requested scope, observed facts, and any permission boundary in concise language. When unavailable, name the missing required context instead of inferring it. Structured output is used only when explicitly requested.
+State the requested scope, observed facts, and any permission boundary in concise natural Chinese (or the user's language). Translate internal states like `running`/`closed`/`abnormal` into plain language and never expose raw `create_status=` fields, internal IDs, or preflight jargon unless explicitly requested. When unavailable, name the missing required context instead of inferring it. Structured output is used only when explicitly requested.
 
 ## Anti-patterns
 
 - Never mutate resources, credentials, access control, or configuration.
 - Never enumerate adjacent scopes for convenience.
-- Never guess a Tool name or perform catalog discovery when the requested query is unavailable.
+- Never guess a Tool name, perform catalog discovery, or inspect `~/.rainbond/lib/` source code when the requested query is unavailable.
 - Never turn missing `app_id` into a team/app listing fallback.

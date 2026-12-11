@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: 2b4531fb48eaf9d2b9ab39d6c399e3f079df790495e870fa5fdebdf8af5505dc -->
+<!-- source-sha256: 5566466ac336cfa7a44b17680670fb42384aa62de0d7862e8cfa8f2854068404 -->
 <!-- profile: cli -->
 # Fixed CLI commands (on demand)
 
@@ -102,7 +102,8 @@ Read only the command required by this phase. These argv are exact; substitute d
         "--skill-id",
         "rainbond-app-assistant"
       ],
-      "stdin_schema_source": "tool-catalog"
+      "stdin_schema_source": "tool-catalog",
+      "stdin_tip": "Read-only tools accept optional detail_level='compact' to keep responses concise."
     },
     "snapshot": {
       "argv": [
@@ -115,7 +116,27 @@ Read only the command required by this phase. These argv are exact; substitute d
         "--skill-id",
         "rainbond-app-assistant"
       ],
-      "stdin_schema_source": "rainskills.read-snapshot.v1.request"
+      "stdin_schema_source": "rainskills.read-snapshot.v1.request",
+      "stdin_example": {
+        "schema": "rainskills.read-snapshot.v1.request",
+        "scope": "app",
+        "target": {
+          "team_name": "<team>",
+          "region_name": "<region>",
+          "app_id": 1
+        },
+        "reads": [
+          {
+            "tool": "rainbond_get_app_health_overview",
+            "arguments": {
+              "team_name": "<team>",
+              "region_name": "<region>",
+              "app_id": 1,
+              "detail_level": "compact"
+            }
+          }
+        ]
+      }
     },
     "poll": {
       "argv": [

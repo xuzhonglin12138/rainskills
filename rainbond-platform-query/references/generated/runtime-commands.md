@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: 060059cd56e0bbaf9f5b213b1edec9631b65a6f2aa8051fc185efbd667a5a919 -->
+<!-- source-sha256: 12fd621c80953754f86ed18779d3c45f271fe3ea89ae3afe0c5fe22262783a15 -->
 <!-- profile: cli -->
 # Fixed CLI commands (on demand)
 
@@ -64,7 +64,37 @@ Read only the command required by this phase. These argv are exact; substitute d
         "--skill-id",
         "rainbond-platform-query"
       ],
-      "stdin_schema_source": "platform-query-allowlist"
+      "stdin_schema_source": "platform-query-allowlist",
+      "allowlist": [
+        "rainbond_get_current_user",
+        "rainbond_query_enterprises",
+        "rainbond_query_teams",
+        "rainbond_query_regions",
+        "rainbond_query_apps",
+        "rainbond_get_team_apps",
+        "rainbond_query_components",
+        "rainbond_get_app_health_overview",
+        "rainbond_get_component_summary"
+      ],
+      "stdin_examples": {
+        "team_apps": {
+          "team_name": "<team>",
+          "region_name": "<region>"
+        },
+        "app_health": {
+          "team_name": "<team>",
+          "region_name": "<region>",
+          "app_id": 1,
+          "detail_level": "compact"
+        },
+        "component_summary": {
+          "team_name": "<team>",
+          "region_name": "<region>",
+          "app_id": 1,
+          "service_id": "<service_id>",
+          "detail_level": "compact"
+        }
+      }
     }
   }
 }

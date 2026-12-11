@@ -101,6 +101,10 @@ test("embedded profile is explicit, transport-safe, and contains only Agent-comp
   );
   assert.match(manifest.content_sha256, /^[a-f0-9]{64}$/);
   assert([true, false, null].includes(manifest.source_tree_dirty));
+  assert.equal(typeof manifest.skill_tools, "object");
+  assert.deepEqual(Object.keys(manifest.skill_tools).sort(), [...embeddedSkills].sort());
+  assert(manifest.skill_tools["rainbond-platform-query"].includes("rainbond_get_app_health_overview"));
+  assert(manifest.skill_tools["rainbond-app-assistant"].includes("rainbond_list_kubeblocks_engines"));
   assert.deepEqual(manifest, {
     content_sha256: manifest.content_sha256,
     source_tree_dirty: manifest.source_tree_dirty,
@@ -109,6 +113,7 @@ test("embedded profile is explicit, transport-safe, and contains only Agent-comp
     source_revision: "test-sha",
     generator_version: 1,
     skills: embeddedSkills,
+    skill_tools: manifest.skill_tools,
     runtime_contract: {
       platform_transport: "mcp",
       endpoint_class: "rainbond_agent_mcp",

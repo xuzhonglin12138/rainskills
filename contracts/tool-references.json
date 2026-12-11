@@ -111,6 +111,13 @@
       ]
     },
     {
+      "name": "rainbond_create_kubeblocks_cluster",
+      "skills": [
+        "rainbond-app-assistant",
+        "rainbond-fullstack-bootstrap"
+      ]
+    },
+    {
       "name": "rainbond_delete_ai_engine_instance",
       "skills": [
         "rainbond-ai-assistant"
@@ -236,7 +243,9 @@
       "skills": [
         "rainbond-app-assistant",
         "rainbond-delivery-verifier",
-        "rainbond-fullstack-troubleshooter"
+        "rainbond-fullstack-bootstrap",
+        "rainbond-fullstack-troubleshooter",
+        "rainbond-platform-query"
       ]
     },
     {
@@ -285,6 +294,12 @@
       "name": "rainbond_get_app_version_snapshot_detail",
       "skills": [
         "rainbond-app-version-assistant"
+      ]
+    },
+    {
+      "name": "rainbond_get_cnb_build_capabilities",
+      "skills": [
+        "rainbond-app-assistant"
       ]
     },
     {
@@ -339,7 +354,8 @@
       "skills": [
         "rainbond-app-assistant",
         "rainbond-fullstack-bootstrap",
-        "rainbond-fullstack-troubleshooter"
+        "rainbond-fullstack-troubleshooter",
+        "rainbond-platform-query"
       ]
     },
     {
@@ -351,7 +367,15 @@
     {
       "name": "rainbond_get_current_user",
       "skills": [
-        "rainbond-app-assistant"
+        "rainbond-app-assistant",
+        "rainbond-platform-query"
+      ]
+    },
+    {
+      "name": "rainbond_get_kubeblocks_connection",
+      "skills": [
+        "rainbond-app-assistant",
+        "rainbond-fullstack-bootstrap"
       ]
     },
     {
@@ -489,6 +513,13 @@
       "name": "rainbond_list_app_version_snapshots",
       "skills": [
         "rainbond-app-version-assistant"
+      ]
+    },
+    {
+      "name": "rainbond_list_kubeblocks_engines",
+      "skills": [
+        "rainbond-app-assistant",
+        "rainbond-fullstack-bootstrap"
       ]
     },
     {
@@ -688,6 +719,13 @@
     {
       "name": "rainbond_upload_package_file",
       "skills": [
+        "rainbond-fullstack-bootstrap"
+      ]
+    },
+    {
+      "name": "rainbond_validate_app_topology_plan",
+      "skills": [
+        "rainbond-app-assistant",
         "rainbond-fullstack-bootstrap"
       ]
     },

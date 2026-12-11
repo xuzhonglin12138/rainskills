@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: de2c74883c0130093cc73b0433f6f3f698404918a8ac1e00d0f76910d121d14a -->
+<!-- source-sha256: 7212a6e3638a198c4b34da7857b11ef50971d940849c968e0205a0709cdd89b9 -->
 <!-- profile: cli -->
 # Fixed CLI commands (on demand)
 
@@ -102,7 +102,8 @@ Read only the command required by this phase. These argv are exact; substitute d
         "--skill-id",
         "rainbond-template-installer"
       ],
-      "stdin_schema_source": "tool-catalog"
+      "stdin_schema_source": "tool-catalog",
+      "stdin_tip": "Read-only tools accept optional detail_level='compact' to keep responses concise."
     },
     "handoff_create": {
       "argv": [

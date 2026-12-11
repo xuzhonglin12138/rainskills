@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: 9ef813bed4021f98961e4cd4b7fe78c43522b222cf44d7e3a4716b9e7388e64e -->
+<!-- source-sha256: f442912c1ff7178d1500b459a643b52ee86f4a71056af03d99cb77f717f51122 -->
 <!-- profile: cli -->
 # Fixed CLI commands (on demand)
 
@@ -102,7 +102,8 @@ Read only the command required by this phase. These argv are exact; substitute d
         "--skill-id",
         "rainbond-ai-assistant"
       ],
-      "stdin_schema_source": "tool-catalog"
+      "stdin_schema_source": "tool-catalog",
+      "stdin_tip": "Read-only tools accept optional detail_level='compact' to keep responses concise."
     },
     "poll": {
       "argv": [
