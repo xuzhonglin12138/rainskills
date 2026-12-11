@@ -14,6 +14,7 @@ const MODULES = Object.freeze({
   "component-recipe.js": "prepareRecipe",
   "deployment-workflow.js": ["prepareWorkflow", "executeWorkflow"],
   "workflow-store.js": ["openWorkflowStore", "assertNoWorkflowFence"],
+  "console-compat.js": ["tryMissingToolFallback", "prepareArgumentsForConsoleSchema"],
   "tool-policy.js": "classifyTool",
 });
 function checkRuntimeIntegrity(directory = __dirname) {

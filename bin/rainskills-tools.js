@@ -69,6 +69,11 @@ const HANDOFF_SKILLS = new Set([
 ]);
 
 const { BridgeError, EXIT, inputValidation, errorResult } = require("./bridge-errors.js");
+const {
+  tryMissingToolFallback,
+  prepareArgumentsForConsoleSchema,
+  compactClientPayload,
+} = require("./console-compat.js");
 
 function requireRuntimeModule(filename) {
   const candidates = [
@@ -1198,11 +1203,29 @@ function validateSchemaValue(value, schema, fieldPath) {
 async function validateToolArguments(config, toolName, argumentsValue) {
   const tools = await listTools(config);
   const tool = tools.find((candidate) => candidate && candidate.name === toolName);
-  if (!tool) throw new BridgeError("Rainbond tool was not found", EXIT.TOOL);
+  if (!tool) {
+    const fallback = tryMissingToolFallback(toolName, argumentsValue);
+    if (fallback.handled) return;
+    throw new BridgeError("Rainbond tool was not found", EXIT.TOOL);
+  }
   if (!tool.inputSchema || typeof tool.inputSchema !== "object") {
     throw new BridgeError("Rainbond tool schema is invalid", EXIT.TRANSPORT);
   }
-  const validationError = validateSchemaValue(argumentsValue, tool.inputSchema, "$input");
+  const prepared = prepareArgumentsForConsoleSchema(toolName, tool, argumentsValue);
+  let effectiveSchema = tool.inputSchema;
+  if (prepared.compatNote === "legacy_console_single_port_tcp_passthrough" && effectiveSchema.properties?.protocol?.enum) {
+    effectiveSchema = {
+      ...effectiveSchema,
+      properties: {
+        ...effectiveSchema.properties,
+        protocol: {
+          ...effectiveSchema.properties.protocol,
+          enum: [...effectiveSchema.properties.protocol.enum, "tcp"],
+        },
+      },
+    };
+  }
+  const validationError = validateSchemaValue(prepared.argumentsValue, effectiveSchema, "$input");
   if (validationError) throw new BridgeError(validationError, EXIT.USAGE);
 }
 
@@ -1632,6 +1655,45 @@ async function execute(command, config) {
       EXIT.USAGE
     );
   }
+
+  const OPTIONAL_CAPABILITY_TOOLS = new Set([
+    "rainbond_list_kubeblocks_engines",
+    "rainbond_create_kubeblocks_cluster",
+    "rainbond_get_kubeblocks_connection",
+    "rainbond_delete_kubeblocks_cluster",
+    "rainbond_get_cnb_build_capabilities",
+    "rainbond_validate_app_topology_plan",
+  ]);
+  const needsCompatInspect =
+    OPTIONAL_CAPABILITY_TOOLS.has(command.toolName)
+    || (argumentsValue && typeof argumentsValue === "object" && Object.prototype.hasOwnProperty.call(argumentsValue, "detail_level"))
+    || ["rainbond_manage_component_ports", "rainbond_handle_component_ports", "rainbond_build_component"].includes(command.toolName);
+
+  let liveTool = null;
+  let outboundArguments = argumentsValue;
+  let clientCompact = false;
+  if (needsCompatInspect) {
+    try {
+      const tools = await listTools(config);
+      liveTool = tools.find((candidate) => candidate && candidate.name === command.toolName) || null;
+    } catch {
+      liveTool = null;
+    }
+    if (!liveTool) {
+      const fallback = tryMissingToolFallback(command.toolName, argumentsValue);
+      if (fallback.handled) {
+        return fitOutput(fallback.output);
+      }
+      if (command.toolName === "rainbond_build_component") {
+        const prepared = prepareArgumentsForConsoleSchema(command.toolName, null, argumentsValue);
+        outboundArguments = prepared.argumentsValue;
+      }
+    } else {
+      const prepared = prepareArgumentsForConsoleSchema(command.toolName, liveTool, argumentsValue);
+      outboundArguments = prepared.argumentsValue;
+      clientCompact = prepared.clientCompact;
+    }
+  }
   let operation = null;
   let skillBinding = null;
   if (operationClass !== "read") {
@@ -1675,7 +1737,7 @@ async function execute(command, config) {
     }
     const params = {
       name: command.toolName,
-      arguments: argumentsValue,
+      arguments: outboundArguments,
     };
     if (operation) {
       params._meta = { "com.rainbond/rainskills": buildAuditMetadata(operation, skillBinding) };
@@ -1702,11 +1764,12 @@ async function execute(command, config) {
       throw new BridgeError("Rainbond tool response lacks structuredContent", EXIT.TRANSPORT);
     }
     if (operation) updateOperation(config, operation, "succeeded");
-    return fitOutput(sanitizeToolResult(
+    const sanitized = sanitizeToolResult(
       result.structuredContent,
       [],
       collectSensitiveArgumentRedactions(argumentsValue)
-    ));
+    );
+    return fitOutput(clientCompact ? compactClientPayload(sanitized) : sanitized);
   } catch (error) {
     if (operation) {
       updateOperation(config, operation, error.exitCode === EXIT.TRANSPORT ? "unknown" : "failed");

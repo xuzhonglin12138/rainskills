@@ -178,9 +178,9 @@ When the same operation applies to multiple ports of the same component, send on
 
 ### Caveats
 
-- Always use canonical lowercase port protocols: `http`, `https`, `tcp`, `udp`, `tcp+udp`, `grpc`. Use `tcp` for PostgreSQL (5432), MySQL (3306), Redis (6379), MongoDB (27017), and other TCP services — never specify legacy `stream`.
-- Before creating stateful databases/caches (PostgreSQL/MySQL/Redis/MongoDB), call `rainbond_list_kubeblocks_engines` to check whether the cluster supports KubeBlocks managed databases; prefer `rainbond_create_kubeblocks_cluster` and `rainbond_get_kubeblocks_connection` over raw container images when supported.
-- Before executing a multi-component creation plan, call `rainbond_validate_app_topology_plan` (read-only dry-run) to validate all component names, port protocols, dependency edges, and provider→consumer order in one pass.
+- Always use canonical lowercase port protocols: `http`, `https`, `tcp`, `udp`, `tcp+udp`, `grpc`. Use `tcp` for PostgreSQL (5432), MySQL (3306), Redis (6379), MongoDB (27017), and other TCP services — never specify legacy `stream`. If connected to an older Console whose schema still lists `http/https/stream/grpc`, use single-port `operation=add` with `tcp` (do not batch `tcp` or fall back to `stream`) and inform the user if `update_protocol` requires upgrading Console.
+- Before creating stateful databases/caches (PostgreSQL/MySQL/Redis/MongoDB), call `rainbond_list_kubeblocks_engines` if exposed by the connected Console; prefer `rainbond_create_kubeblocks_cluster` and `rainbond_get_kubeblocks_connection` when available, and if the Console reports `available: false` / unsupported, fall back cleanly on the first response (without retrying) to Rainbond app templates or container images with explicit persistent volumes.
+- Before executing a multi-component creation plan, call `rainbond_validate_app_topology_plan` (read-only dry-run; runs server-side on newer Console or transparently via client fallback on older Console) to validate all component names, port protocols, dependency edges, and provider→consumer order in one pass.
 - `enable_outer` requires inner already enabled on each target port; if not, batch `enable_inner` first, then batch `enable_outer` in a second call
 - `enable_outer_only` does **not** support batching — call once per port
 - `update_alias` (the provider port alias normalization from §4) is per-port today — do not try to batch it
