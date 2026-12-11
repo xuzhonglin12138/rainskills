@@ -2,7 +2,9 @@
 
 Load this reference for evidence collection, operation anchoring, bounded repair, and fresh verification.
 
-For a build, restart, or redeploy that needs repeated status reads, invoke protected `poll` once. The CLI owns the bounded loop and returns only state transitions, final state, blocker, retryability, attempts, and elapsed time; unchanged states never enter model context.
+For a build, restart, or redeploy that needs repeated status reads, use the active Runtime Gate observer. The CLI owns the bounded loop and returns only state transitions, final state, blocker, retryability, attempts, and elapsed time; unchanged states never enter model context. A single protected poll remains limited to 60 seconds; supported long observation preserves the same event and cumulative receipt budget.
+
+The Runtime Gate's cumulative observation budget always wins: `running` permits only its supported protected observer, never manual polling, shell sleep loops or background log collectors. A paused observer must retain its event and receipt without resetting its budget. When shared database/console/registry or NFS failures occur together, select the platform incident branch in [root-cause rules](root-cause-rules.md) before any application-level mutation. A user-authorized host recovery is a separate bounded incident scope, not permission to bypass a broken Rainbond API for ordinary application deployment.
 
 ## Operation and status vocabulary
 

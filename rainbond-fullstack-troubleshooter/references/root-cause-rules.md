@@ -7,6 +7,7 @@
 - API and frontend failures
 - Build and artifact failures
 - Capacity and ConfigMap failures
+- Shared-storage and platform incident recovery
 
 The parent Skill defines the Console classification mapping and raw-event security boundary because both apply before any branch below is selected.
 
@@ -23,6 +24,7 @@ Symptoms:
 Action:
 - do not start by editing `api` env
 - report db readiness as the blocking issue
+- if multiple applications, the registry or the console fail at once, check shared storage/platform evidence before changing database configuration; apply the platform incident branch below
 
 Expected result:
 - `runtime_state.label = runtime_unhealthy`
@@ -209,3 +211,24 @@ Action:
 Expected result:
 - if the mount recovers, `runtime_state.label = runtime_healthy`
 - otherwise `runtime_state.label = runtime_unhealthy` with `blocker_bucket = config_file_configmap_missing`
+
+### K. Shared-storage and platform incident recovery
+
+Symptoms:
+- console empty responses, registry push timeouts, and shared database readiness failures occur together
+- NFS reports `not responding`, storage tasks remain in D state, or node memory/I/O pressure rises
+- database Service endpoints disappear; consumer DNS failures may be a consequence of provider readiness, not a wrong hostname
+
+Action:
+- stop application repair loops, new uploads/builds/pushes/publication; preserve original events and distinguish observed facts from suspected triggers
+- do not reconnect on a transport failure, switch the selected environment, route the issue to source-code repair, or restart healthy consumers to compensate for an unready database
+- platform recovery requires explicit user authorization and verified host identity; ordinary application deployment permission does not authorize host mutations
+- with authorized host access, collect bounded node/storage evidence and process stacks; correlate database readiness, registry storage mounts and console Service endpoints. Filter logs/events before display because probe commands can contain passwords; never print credentials or full env/config dumps
+- cancel only the incident build when authorized, verify its actual termination, and retain source, cache and volumes. Task cancellation alone does not prove its remote build has stopped
+- do not automatically reboot, force-delete stateful Pods, restart NFS, drop caches, unmount volumes or delete data. For any justified reversible adjustment, record the old value, apply once, and verify the affected resources; do not hard-code the NFS thread count from one incident
+- restore in dependency order: storage responsiveness, database readiness and endpoints, then console/application readiness. Allow probes to recover naturally; restart only a still-failing affected service after its dependency is healthy and logs justify that action
+- verify the original URL and a database-dependent endpoint, not just a static page or another port; report temporary settings and keep the failed application task stopped pending user authorization to resume
+
+Expected result:
+- until fresh recovery evidence exists, `runtime_state.label = runtime_unhealthy`, `blocker_bucket = platform backend issue`, `next_handoff = none`
+- once the affected scope passes verification, use the existing `runtime_healthy` contract; do not claim unrelated workload delivery or invent a new schema enum

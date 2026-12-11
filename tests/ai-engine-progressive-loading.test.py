@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -70,7 +71,22 @@ def main() -> int:
 
         runtime_gate = (skill_root / "references" / "generated" / "runtime-gate.md").read_text(encoding="utf-8")
         assert "<!-- rainskills-runtime-gate:start -->" in runtime_gate
-        assert "rainskills-tools.js" in runtime_gate
+        assert "node <home>/.rainbond/lib/rainskills/bin/rainskills.js runtime status --json" in runtime_gate
+        assert "[命令契约](runtime-commands.md)" in runtime_gate
+        assert "[宿主适配](runtime-hosts.md)" in runtime_gate
+        assert "```json" not in runtime_gate
+        commands = (skill_root / "references" / "generated" / "runtime-commands.md").read_text(encoding="utf-8")
+        match = re.search(r"```json\n([\s\S]*?)\n```", commands)
+        assert match, f"{skill_id}: missing exact command contract"
+        contract = json.loads(match.group(1))
+        assert contract["schema"] == "rainskills.single-runtime-contract.v1"
+        assert contract["runtime_status"] == [
+            "node", "<home>/.rainbond/lib/rainskills/bin/rainskills.js", "runtime", "status", "--json"
+        ]
+        for command in contract["input_commands"].values():
+            argv = command["argv"]
+            assert argv[:2] == ["node", "<home>/.rainbond/bin/rainskills-tools.js"]
+            assert argv[argv.index("--skill-id") + 1] == skill_id
 
     with tempfile.TemporaryDirectory(prefix="rainskills-ai-profile-") as output:
         result = subprocess.run(
@@ -94,6 +110,9 @@ def main() -> int:
         manifest = json.loads((Path(output) / "rainskills-profile.json").read_text(encoding="utf-8"))
         for skill_id in SKILLS:
             assert skill_id in manifest["skills"]
+            generated = Path(output) / skill_id / "references" / "generated"
+            assert not (generated / "runtime-commands.md").exists()
+            assert not (generated / "runtime-hosts.md").exists()
             for markdown in (Path(output) / skill_id).rglob("*.md"):
                 content = markdown.read_text(encoding="utf-8")
                 for marker in FORBIDDEN_EMBEDDED:

@@ -50,7 +50,8 @@ function gate(skillId) {
 }
 
 function contract(skillId) {
-  const match = gate(skillId).match(/```json\n([\s\S]*?)\n```/);
+  const commands = fs.readFileSync(path.join(root, skillId, "references", "generated", "runtime-commands.md"), "utf8");
+  const match = commands.match(/```json\n([\s\S]*?)\n```/);
   assert(match, `${skillId} must contain one JSON contract`);
   return JSON.parse(match[1]);
 }
@@ -143,7 +144,7 @@ test("runtime gates contain no multi-environment or runtime-operation protocol",
     /intent resume/,
   ];
   for (const skillId of skillIds) {
-    const current = gate(skillId);
+    const current = gate(skillId) + "\n" + fs.readFileSync(path.join(root, skillId, "references", "generated", "runtime-hosts.md"), "utf8");
     for (const pattern of forbidden) assert.doesNotMatch(current, pattern);
     assert.match(current, /本机只允许连接一个 Rainbond 运行环境/);
     if (skillId !== "rainbond-platform-query") {

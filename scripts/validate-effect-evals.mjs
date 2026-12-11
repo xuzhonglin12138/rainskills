@@ -23,6 +23,7 @@ export const EXPECTED_SKILLS = Object.freeze([
   "rainbond-platform-query",
   "rainbond-project-init",
   "rainbond-template-installer",
+  "rainbond-scheduled-task",
 ]);
 
 export function canonicalJson(value) {
@@ -57,6 +58,7 @@ function skillExists(root, skillId) {
 function validateCase(root, entry, fileSkillId) {
   requireString(entry.id, "case.id");
   requireString(entry.skill_id, `${entry.id}.skill_id`);
+  if (!entry.id.startsWith(`${fileSkillId}.`)) throw new Error(`${entry.id}: case id must belong to its skill`);
   if (entry.skill_id !== fileSkillId) throw new Error(`${entry.id}: file skill_id mismatch`);
   if (!skillExists(root, entry.skill_id)) throw new Error(`${entry.id}: Skill does not exist`);
   requireString(entry.prompt, `${entry.id}.prompt`);
@@ -79,6 +81,9 @@ function validateCase(root, entry, fileSkillId) {
   ]) requireStringArray(routing[name], `${entry.id}.routing.${name}`, { allowEmpty: true });
   if (routing.forbidden_initial_owners.includes(routing.expected_initial_owner)) {
     throw new Error(`${entry.id}: expected owner is forbidden`);
+  }
+  for (const skill of [routing.expected_initial_owner, ...routing.forbidden_initial_owners, ...routing.allowed_handoffs, ...routing.forbidden_handoffs]) {
+    if (!EXPECTED_SKILLS.includes(skill)) throw new Error(`${entry.id}: unknown routing skill ${skill}`);
   }
   const collisions = routing.allowed_handoffs.filter((value) => routing.forbidden_handoffs.includes(value));
   if (collisions.length) throw new Error(`${entry.id}: allowed/forbidden handoffs intersect: ${collisions.join(", ")}`);
@@ -109,12 +114,19 @@ export function loadEffectCases({ root }) {
     const document = YAML.parse(fs.readFileSync(path.join(caseDirectory, filename), "utf8"));
     if (document?.schema !== EFFECT_CASE_SCHEMA) throw new Error(`${filename}: invalid schema`);
     if (document?.skill_id !== fileSkillId) throw new Error(`${filename}: invalid skill_id`);
-    if (!Array.isArray(document.cases) || document.cases.length !== 2) {
-      throw new Error(`${filename}: expected exactly two cases`);
+    if (!Array.isArray(document.cases) || document.cases.length < 2) {
+      throw new Error(`${filename}: expected at least two cases`);
     }
     cases.push(...document.cases.map((entry) => validateCase(root, entry, fileSkillId)));
   }
-  if (cases.length !== 28) throw new Error(`expected 28 effect cases, got ${cases.length}`);
+  const manifest = YAML.parse(fs.readFileSync(path.join(root, "tests", "effect-evals", "manifest.yaml"), "utf8"));
+  if (manifest?.schema !== "rainskills.effect-eval-manifest.v1" || !Array.isArray(manifest.case_ids)
+    || manifest.case_ids.length < EXPECTED_SKILLS.length * 2
+    || manifest.case_ids.some((id) => typeof id !== "string" || !/^[a-z][a-z0-9-]+\.\d{2}$/.test(id))
+    || new Set(manifest.case_ids).size !== manifest.case_ids.length) throw new Error("invalid effect case manifest");
+  if (JSON.stringify(cases.map((entry) => entry.id).sort()) !== JSON.stringify([...manifest.case_ids].sort())) {
+    throw new Error("effect corpus does not match the pinned case manifest");
+  }
   const ids = new Set();
   for (const entry of cases) {
     if (ids.has(entry.id)) throw new Error(`duplicate effect case id: ${entry.id}`);

@@ -48,7 +48,7 @@ When a matching package-backed component already exists:
 3. Require a non-empty result from `rainbond_get_package_upload_status`.
 4. Call `rainbond_replace_component_package` with the same `service_id`, the new upload `event_id`, and the previously
    observed package event as `expected_current_event_id` when it is available.
-5. Record the returned build `event_id`, then call `rainbond_wait_for_build_completion(timeout=60)` once in the current turn. If it returns `status=running`, end the current turn immediately with completed actions and current state；不得再次等待、手工轮询或继续轮询。A later explicit user “继续” starts a new bounded check.
+单次平台等待仍为 `rainbond_wait_for_build_completion(timeout=60)`；`status=running` 只表示未终态。按当前 Runtime Gate 的观察能力继续同一 event，保留累计预算。禁止重放构建、手工 sleep 循环或后台日志采集；到预算、取消、结果未知或平台故障时停止并报告恢复依据。
 6. Verify the component health overview after the build and rolling upgrade converge.
 
 Do not call `rainbond_create_component_from_package` for an existing logical component, do not invent a versioned

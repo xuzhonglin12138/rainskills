@@ -107,12 +107,20 @@ When clean logs conflict with broken user behavior, treat that as protocol/frame
 
 ## 3. Deploy and wait for terminal build states
 
-Deploy only after the step 1 readiness gates pass. Use `rainbond_operate_app` for the deployment, then call `rainbond_wait_for_build_completion(timeout=60)` once for each returned event in the current turn. If it returns `status=running`, end the current turn immediately with completed actions and current state；不得再次等待、手工轮询或继续轮询。A later explicit user “继续” starts a new bounded check.
+Deploy only after the step 1 readiness gates pass; use `rainbond_operate_app` for deployment. 单次平台等待仍为 `rainbond_wait_for_build_completion(timeout=60)`；`status=running` 只表示未终态。按当前 Runtime Gate 的观察能力继续同一 event，保留累计预算。禁止重放构建、手工 sleep 循环或后台日志采集；到预算、取消、结果未知或平台故障时停止并报告恢复依据。
 
-- Keep waiting with the same anchored event while the tool reports `running`.
+- While pending, keep the same protected watch handle and the same anchored event within its cumulative budget; do not start manual wait loops or replay the deployment. If the observer pauses, retain its receipt and exact input for bounded recovery. A rate-limit, conflict, authorization or platform refusal remains a stop; a receipt does not authorize bypassing it. Do not spawn background log collectors or shell sleep/poll loops.
 - Treat the terminal result and its classified reason as evidence.
 - Do not replace the bounded wait with repeated unanchored status polling.
 - A slow image pull is not a failure by elapsed time alone; distinguish active pulling from a terminal image-pull error.
+
+### Build admission and platform protection
+
+Before starting or retrying a heavy build/push, use available authorized platform health and node/storage evidence to check the shared database, registry, node pressure, free bytes/inodes, and actual memory/I/O pressure. Resource requests are reservations, not actual utilization. Unknown capacity is an explicit blocker to another heavy attempt; do not expand access to obtain it automatically. On a shared single-node platform, run only one new heavy build/push from this task at a time and preserve existing workloads.
+
+If the console stops responding, the shared database loses readiness, registry writes time out alongside NFS errors, or the node reports blocked storage tasks, stop application writes and report a platform incident immediately. Keep the original event and resource identities. Do not upload another package, rebuild, publish, or repeatedly probe for recovery. Cancellation of an existing build is a separate mutation: perform it only with user authorization and the supported cancel operation; if platform tools are unavailable, report that it may still be running. Host recovery requires explicit user authorization and verified host access.
+
+Do not bypass 409/429 with `operate_app`, another endpoint, or component deletion/recreation. Count every variant toward the same repair budget. A package replacement that loses its Dockerfile must be handed off with the source-transfer evidence; deleting and recreating components is not an automatic workaround.
 
 ## 4. Check application health
 

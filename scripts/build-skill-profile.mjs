@@ -2,11 +2,13 @@
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import {
   readRuntimeOverlay,
+  CLI_ONLY_REQUEST_SCHEMAS,
   renderRuntimeGate,
   renderRuntimeRouting,
 } from "./lib/runtime-contracts.mjs";
@@ -85,6 +87,35 @@ function parseArgs(argv) {
   return values;
 }
 
+function sourceTreeDirty(sourceRoot) {
+  try {
+    const gitRoot = execFileSync("git", ["-C", sourceRoot, "rev-parse", "--show-toplevel"], {
+      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (fs.realpathSync(gitRoot) !== fs.realpathSync(sourceRoot)) return null;
+    return execFileSync("git", ["-C", sourceRoot, "status", "--porcelain", "--untracked-files=normal"], {
+      encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    }).trim().length > 0;
+  } catch { return null; }
+}
+
+function contentDigest(root) {
+  const entries = [];
+  function walk(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) walk(absolute);
+      else if (entry.isFile() && entry.name !== "rainskills-profile.json") {
+        entries.push([path.relative(root, absolute).split(path.sep).join("/"),
+          createHash("sha256").update(fs.readFileSync(absolute)).digest("hex")]);
+      }
+    }
+  }
+  walk(root);
+  entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return createHash("sha256").update(JSON.stringify(entries)).digest("hex");
+}
+
 function resolveRevision(sourceRoot, explicitRevision) {
   if (explicitRevision) return explicitRevision;
   try {
@@ -110,7 +141,8 @@ function assertEmptyOutput(outputRoot) {
 function copySkill(source, destination) {
   fs.cpSync(source, destination, {
     recursive: true,
-    filter: (entry) => !EXCLUDED_SUBTREES.has(path.basename(entry)),
+    filter: (entry) => !EXCLUDED_SUBTREES.has(path.basename(entry))
+      && !["runtime-commands.md", "runtime-hosts.md", ...CLI_ONLY_REQUEST_SCHEMAS].includes(path.basename(entry)),
   });
 }
 
@@ -372,6 +404,8 @@ function buildEmbeddedProfile({ source_root: sourceRoot, output, revision }) {
     manifest_version: 1,
     profile: "embedded",
     source_revision: resolveRevision(resolvedSource, revision),
+    source_tree_dirty: sourceTreeDirty(resolvedSource),
+    content_sha256: contentDigest(resolvedOutput),
     generator_version: 1,
     skills: EMBEDDED_SKILLS,
     runtime_contract: EMBEDDED_RUNTIME_CONTRACT,

@@ -221,7 +221,7 @@ function parseCommand(args) {
   }
   if (
     command === "handoff"
-    && ["create", "validate"].includes(remaining[1])
+    && ["create", "validate", "inspect", "code"].includes(remaining[1])
     && remaining.length === 4
     && remaining[2] === "--input"
     && remaining[3] === "-"
@@ -238,7 +238,7 @@ function parseCommand(args) {
     return { command, scope: remaining[1], input: remaining[3], ...context };
   }
   if (
-    command === "poll"
+    ["poll", "watch"].includes(command)
     && remaining.length === 4
     && remaining[1]
     && remaining[2] === "--input"
@@ -282,7 +282,7 @@ function parseCommand(args) {
   if (command === "read" && remaining.length === 4 && remaining[1] && remaining[2] === "--input" && remaining[3] === "-") {
     return { command, toolName: remaining[1], input: remaining[3], ...context };
   }
-  if (command === "batch" || command === "recipe") {
+  if (command === "batch" || command === "recipe" || command === "workflow") {
     if (!["rainbond-app-assistant", "rainbond-fullstack-bootstrap", "rainbond-fullstack-troubleshooter"].includes(skillId)) throw new BridgeError("batch is not allowed for this skill", EXIT.USAGE);
     const parsed = parseCommand(["call", "rainskills_confirmed_batch", ...remaining.slice(1), "--skill-id", skillId]);
     return { ...parsed, command };
@@ -519,20 +519,23 @@ function createBridgeTelemetry(config) {
   }
 }
 
-async function executeWithUsageTelemetry(command, config) {
+async function executeWithUsageTelemetry(command, config, { telemetryFactory = createBridgeTelemetry, executeFn = execute } = {}) {
   const tracksUsage = commandTracksBusinessUsage(command);
-  const telemetry = tracksUsage ? createBridgeTelemetry(config) : null;
+  const telemetry = tracksUsage ? telemetryFactory(config) : null;
   if (telemetry) await telemetry.flushPending(3).catch(() => {});
   try {
     const executionCommand = telemetry?.installationId
       ? { ...command, telemetryInstallationId: telemetry.installationId }
       : command;
-    const output = await execute(executionCommand, config);
+    const output = await executeFn(executionCommand, config);
     if (telemetry) {
-      const workflowFailed = ["batch", "recipe"].includes(command.command) && output.status !== "succeeded";
-      const firstUse = telemetry.recordFirstUse(workflowFailed ? "failed" : "success");
+      const workflowFailed = (["batch", "recipe"].includes(command.command) && output.status !== "succeeded") || (["poll", "watch"].includes(command.command) && output.completed !== true);
+      const outcome = command.command === "workflow"
+        ? (["unknown", "partial", "failed"].includes(output.status) ? "failed" : output.status === "succeeded" && output.operation_finished === true ? "success" : null)
+        : workflowFailed ? "failed" : "success";
+      const firstUse = outcome ? telemetry.recordFirstUse(outcome) : null;
       const active = telemetry.recordActiveDaily();
-      await Promise.allSettled([firstUse.delivery, active.delivery]);
+      await Promise.allSettled([...(firstUse ? [firstUse.delivery] : []), active.delivery]);
     }
     return output;
   } catch (error) {
@@ -550,7 +553,7 @@ async function executeWithUsageTelemetry(command, config) {
 }
 
 function commandTracksBusinessUsage(command) {
-  return ["read", "call", "snapshot", "poll", "batch", "recipe"].includes(command?.command);
+  return ["read", "call", "snapshot", "poll", "watch", "batch", "recipe", "workflow"].includes(command?.command);
 }
 
 function loadSkillBinding(config, skillId, rootSkillId) {
@@ -1005,16 +1008,25 @@ function parseJsonRpcBody(body, expectedId, { allowEmpty = false, contentType = 
 
 function assertRpcHttpSuccess(response, { endpointUnavailable = false } = {}) {
   if (response.statusCode === 401 || response.statusCode === 403) {
-    throw new BridgeError("Rainbond authentication failed", EXIT.CONFIG);
+    throw safePlatformError(response.statusCode, "Rainbond authentication failed", EXIT.CONFIG);
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw new BridgeError(
+    throw safePlatformError(response.statusCode,
       endpointUnavailable && response.statusCode === 404
         ? "Rainskills API endpoint is unavailable; upgrade Rainbond Console"
         : "Rainbond API request failed",
       EXIT.TRANSPORT
     );
   }
+}
+
+function safePlatformError(status, message, exitCode = EXIT.TOOL) {
+  const code = (["E_UNAUTHORIZED", "E_FORBIDDEN", "E_CONFLICT", "E_RATE_LIMIT", "E_PLATFORM_UNAVAILABLE"].includes(status) ? status : null)
+    || ({ 401: "E_UNAUTHORIZED", 403: "E_FORBIDDEN", 409: "E_CONFLICT", 429: "E_RATE_LIMIT" })[Number(status)]
+    || (Number(status) >= 500 ? "E_PLATFORM_UNAVAILABLE" : "E_PLATFORM");
+  const error = new BridgeError(message, exitCode, undefined, code);
+  if (Number.isInteger(Number(status))) error.statusCode = Number(status);
+  return error;
 }
 
 function isVerifiedMissingRpcRoute(response) {
@@ -1324,7 +1336,7 @@ async function resolveStatelessContext(input, config) {
 
 async function executeConfirmedToolCall(command, config, toolName, argumentsValue, executeStep = execute) {
   if (command.signal?.aborted) throw new BridgeError("workflow cancelled", EXIT.USAGE, undefined, "E_CANCELLED");
-  const child = { command: "call", toolName, argumentsValue, skillId: command.skillId, rootSkillId: command.rootSkillId, telemetryInstallationId: command.telemetryInstallationId, signal: command.signal };
+  const child = { command: "call", toolName, argumentsValue, skillId: command.skillId, rootSkillId: command.rootSkillId, telemetryInstallationId: command.telemetryInstallationId, signal: command.signal, workflowOwnerReceipt: command.workflowOwnerReceipt };
   const prepared = await executeStep(child, config);
   if (command.signal?.aborted) throw new BridgeError("workflow cancelled", EXIT.USAGE, undefined, "E_CANCELLED");
   if (!prepared.requires_confirmation || !prepared.confirmation_id) throw new BridgeError("workflow write did not return a confirmation", EXIT.CONFIG);
@@ -1404,8 +1416,97 @@ async function executeConfirmedWorkflow(command, config) {
   }
 }
 
+async function executeDeploymentWorkflow(command, config) {
+  const { prepareWorkflow, preflightWorkflow, executeWorkflow, unchangedResult, hash } = require("./deployment-workflow.js");
+  const { openWorkflowStore } = require("./workflow-store.js");
+  const input = command.argumentsValue;
+  if (input?.action === "reconcile") return reconcileDeploymentWorkflow(command, config);
+  inputValidation(() => prepareWorkflow(input));
+  const store = openWorkflowStore(config, input.scope);
+  const release = store.lock();
+  try {
+    let journal = store.available(input.receipt);
+    const skill = loadSkillBinding(config, command.skillId, command.rootSkillId);
+    const identity = hash({ endpoint: config.baseUrl, credential: config.jwt, skill: skill.skillId, root: skill.rootSkillId, content: skill.contentSha256, bundle: skill.bundleSha256, version: skill.packageVersion });
+    const read = (name, args) => execute({ command: "read", toolName: name, argumentsValue: args, skillId: command.skillId, signal: command.signal }, config);
+    const validate = (name, args) => validateToolArguments(config, name, args);
+    const blocked = journal && journal.steps.some(step => ["in_flight", "unknown", "failed", "rejected"].includes(step.status));
+    const plan = blocked ? { before_fingerprint: "unknown" } : await preflightWorkflow(input, { read, validate }, journal);
+    if (!journal && plan.unchanged) return unchangedResult(plan.service_id);
+    const protectedInput = { input, identity, before: plan.before_fingerprint, checkpoint: journal ? hash(journal) : null };
+    const tool = "rainskills_deployment_workflow";
+    let operation;
+    // Uncertain checkpoints are inspected read-only; no new confirmation can replay them.
+    if (!blocked) {
+      if (!command.confirmation) {
+        operation = prepareOperation(config, tool, "write", protectedInput, skill);
+        writeOperation(config, { ...operation, expires_at: new Date(Date.now() + 600_000).toISOString() });
+        return { requires_confirmation: true, confirmation_id: operation.operation_id, operation_class: "write", steps: plan.steps.map(({ key, tool }) => ({ key, tool })), before_fingerprint: plan.before_fingerprint, summary: "Review this exact component workflow; delivery verification remains a separate step." };
+      }
+      operation = confirmOperation(config, command.confirmation, tool, "write", protectedInput, skill);
+    }
+    const receipt = input.receipt || hash({ confirmation: operation.operation_id, identity });
+    const child = { ...command, workflowOwnerReceipt: receipt };
+    const result = await executeWorkflow(input, {
+      receipt, binding: identity, read, validate, signal: command.signal,
+      load: () => journal,
+      save: value => { store.save(value); journal = value; },
+      call: (name, args) => executeConfirmedToolCall(child, config, name, args),
+      observe: (args, watchReceipt) => execute({ command: "watch", toolName: "rainbond_wait_for_build_completion", skillId: command.skillId, rootSkillId: command.rootSkillId, signal: command.signal, argumentsValue: {
+        schema: "rainskills.watch.v1.request", arguments: { ...args, timeout: 60 }, status_path: "status", terminal_values: ["success", "failed", "failure"], failure_values: ["failed", "failure"], ...(watchReceipt ? { receipt: watchReceipt } : {}),
+      } }, config),
+    });
+    if (operation) updateOperation(config, operation, result.status);
+    return result;
+  } finally { release(); }
+}
+
+async function reconcileDeploymentWorkflow(command, config) {
+  const { openWorkflowStore } = require("./workflow-store.js");
+  const { hash } = require("./deployment-workflow.js");
+  const input = command.argumentsValue;
+  inputValidation(() => {
+    if (!input || input.schema !== "rainskills.deployment-workflow.v1.request" || Object.keys(input).some(k => !["schema", "action", "scope", "enterprise_id", "receipt"].includes(k)) || !/^[a-f0-9]{64}$/.test(input.receipt) || !input.scope || Object.keys(input.scope).some(k => !["team_name", "region_name", "app_id"].includes(k)) || !Number.isInteger(input.scope.app_id) || input.scope.app_id < 1 || [input.enterprise_id, input.scope.team_name, input.scope.region_name].some(v => typeof v !== "string" || !v || v.length > 128)) throw new Error("invalid reconciliation scope");
+  });
+  const store = openWorkflowStore(config, input.scope); const release = store.lock();
+  try {
+    const journal = store.available(input.receipt);
+    if (!journal) throw new BridgeError("workflow receipt is unavailable", EXIT.CONFIG);
+    if (journal.phase === "reconciled") return { schema: "rainskills.deployment-workflow.v1.result", receipt: input.receipt, status: "reconciled", delivery_verified: false, resolution: journal.resolution };
+    const read = (name, args) => execute({ command: "read", toolName: name, argumentsValue: args, skillId: command.skillId, signal: command.signal }, config);
+    const current = await read("rainbond_query_components", { enterprise_id: input.enterprise_id, app_id: input.scope.app_id, query: journal.service_id || "", page: 1, page_size: 100 });
+    const rows = current?.items || current?.list;
+    if (!Array.isArray(rows) || (Number.isFinite(current.total) && current.total > rows.length)) throw new BridgeError("reconciliation evidence incomplete", EXIT.TOOL);
+    if (journal.service_id && !rows.some(row => row.service_id === journal.service_id)) throw new BridgeError("reconciliation target unavailable", EXIT.TOOL);
+    let resolution = null;
+    const uncertain = journal.steps.filter(s => ["unknown", "in_flight", "failed"].includes(s.status));
+    if (!uncertain.length && journal.steps.some(s => s.status === "rejected") && ["E_UNAUTHORIZED", "E_FORBIDDEN", "E_CONFLICT", "E_RATE_LIMIT"].includes(journal.rejection_code)) resolution = "request_rejected";
+    if (!uncertain.length && journal.event_id && journal.service_id && journal.steps.every(s => s.status === "succeeded")) {
+      const result = await read("rainbond_get_component_events", { ...input.scope, service_id: journal.service_id, page: 1, page_size: 100 });
+      const events = result?.events;
+      const event = Array.isArray(events) ? events.find(e => e.event_id === journal.event_id) : null;
+      const status = String(event?.final_status || event?.status || "").toLowerCase();
+      if (["success", "succeeded", "complete", "completed", "done", "failure", "failed", "error", "cancelled", "canceled"].includes(status)) resolution = `event_${status}`;
+    }
+    if (!resolution) return { schema: "rainskills.deployment-workflow.v1.result", receipt: input.receipt, status: "unknown", delivery_verified: false, blocker: { code: "E_WRITE_RESULT_UNKNOWN" }, next_action: "inspect_exact_platform_outcome" };
+    const skill = loadSkillBinding(config, command.skillId, command.rootSkillId);
+    const protectedInput = { input, identity: argumentsDigest({ endpoint: config.baseUrl, credential: config.jwt }), journal: hash(journal), evidence: hash({ current, resolution }) };
+    const tool = "rainskills_reconcile_deployment_workflow";
+    if (!command.confirmation) {
+      const operation = prepareOperation(config, tool, "write", protectedInput, skill);
+      writeOperation(config, { ...operation, expires_at: new Date(Date.now() + 600000).toISOString() });
+      return { requires_confirmation: true, confirmation_id: operation.operation_id, operation_class: "write", receipt: input.receipt, resolution, summary: "Review fresh terminal/rejection evidence before releasing this local fence. No platform operation is replayed." };
+    }
+    const operation = confirmOperation(config, command.confirmation, tool, "write", protectedInput, skill);
+    store.save({ ...journal, phase: "reconciled", resolution });
+    updateOperation(config, operation, "succeeded");
+    return { schema: "rainskills.deployment-workflow.v1.result", receipt: input.receipt, status: "reconciled", resolution, delivery_verified: false, next_action: "prepare_new_plan" };
+  } finally { release(); }
+}
+
 async function execute(command, config) {
   if (command.signal?.aborted) throw new BridgeError("workflow cancelled", EXIT.USAGE, undefined, "E_CANCELLED");
+  if (command.command === "workflow") return executeDeploymentWorkflow(command, config);
   if (["batch", "recipe"].includes(command.command)) return executeConfirmedWorkflow(command, config);
   if (command.command === "context") {
     return resolveStatelessContext(command.argumentsValue, config);
@@ -1427,6 +1528,24 @@ async function execute(command, config) {
           [],
           collectSensitiveArgumentRedactions(argumentsValue),
         );
+      },
+    });
+  }
+  if (command.command === "watch") {
+    const { executeProtectedWatch, validateWatchInput } = require("./protected-watch.js");
+    inputValidation(() => validateWatchInput(command.toolName, command.argumentsValue));
+    const skill = loadSkillBinding(config, command.skillId, command.rootSkillId);
+    await validateToolArguments(config, command.toolName, command.argumentsValue.arguments);
+    return executeProtectedWatch(command.toolName, command.argumentsValue, {
+      homeDir: config.homeDir,
+      binding: { endpoint: config.baseUrl, credential: config.jwt, skillId: command.skillId, contentFingerprint: skill.contentSha256, bundleFingerprint: skill.bundleSha256, packageVersion: skill.packageVersion, rootSkillId: skill.rootSkillId },
+      signal: command.signal,
+      onProgress: value => process.stderr.write(`${JSON.stringify(value)}\n`),
+      callTool: async (name, argumentsValue, options) => {
+        const result = await rpcRequest(config, "tools/call", { name, arguments: argumentsValue }, options);
+        if (result?.isError) throw safePlatformError(result.structuredContent?.status_code || result.structuredContent?.error_code, "watch read failed");
+        if (!result || !("structuredContent" in result)) throw new BridgeError("watch read failed", EXIT.TOOL);
+        return sanitizeToolResult(result.structuredContent, [], collectSensitiveArgumentRedactions(argumentsValue));
       },
     });
   }
@@ -1489,6 +1608,7 @@ async function execute(command, config) {
   let operation = null;
   let skillBinding = null;
   if (operationClass !== "read") {
+    require("./workflow-store.js").assertNoWorkflowFence(config, argumentsValue, command.workflowOwnerReceipt);
     if (!command.skillId) {
       throw new BridgeError("mutable calls require --skill-id <active-skill-id>", EXIT.USAGE);
     }
@@ -1519,7 +1639,13 @@ async function execute(command, config) {
     );
   }
 
+  let dispatchRelease;
   try {
+    if (operation) {
+      const store = require("./workflow-store.js");
+      dispatchRelease = store.lockMutableDispatch(config, argumentsValue, command.workflowOwnerReceipt);
+      store.assertNoWorkflowFence(config, argumentsValue, command.workflowOwnerReceipt);
+    }
     const params = {
       name: command.toolName,
       arguments: argumentsValue,
@@ -1541,11 +1667,9 @@ async function execute(command, config) {
       const statusCode = result.structuredContent && (
         result.structuredContent.status_code || result.structuredContent.error_code
       );
-      throw new BridgeError(
-        "Rainbond tool call failed",
-        statusCode === 401 || statusCode === 403 ? EXIT.CONFIG : EXIT.TOOL,
-        result.structuredContent || { error: "tool call failed" }
-      );
+      const error = safePlatformError(statusCode, "Rainbond tool call failed", statusCode === 401 || statusCode === 403 ? EXIT.CONFIG : EXIT.TOOL);
+      error.payload = result.structuredContent || { error: "tool call failed" };
+      throw error;
     }
     if (!("structuredContent" in result)) {
       throw new BridgeError("Rainbond tool response lacks structuredContent", EXIT.TRANSPORT);
@@ -1559,9 +1683,11 @@ async function execute(command, config) {
   } catch (error) {
     if (operation) {
       updateOperation(config, operation, error.exitCode === EXIT.TRANSPORT ? "unknown" : "failed");
-      if (error.exitCode === EXIT.TRANSPORT) error.code = "E_WRITE_RESULT_UNKNOWN";
+      if (error.exitCode === EXIT.TRANSPORT && !["E_UNAUTHORIZED", "E_FORBIDDEN", "E_CONFLICT", "E_RATE_LIMIT"].includes(error.code)) error.code = "E_WRITE_RESULT_UNKNOWN";
     }
     throw error;
+  } finally {
+    if (dispatchRelease) dispatchRelease();
   }
 }
 
@@ -1574,11 +1700,11 @@ async function main(args = process.argv.slice(2)) {
   try {
     command = parseCommand(args);
     command.signal = controller.signal;
-    if (["poll", "batch", "recipe"].includes(command.command)) {
+    if (["poll", "watch", "batch", "recipe", "workflow"].includes(command.command)) {
       process.once("SIGINT", cancel);
       process.once("SIGTERM", cancel);
     }
-    if (["read", "call", "package-upload", "query", "context", "delivery", "handoff", "snapshot", "poll", "batch", "recipe"].includes(command.command)) {
+    if (["read", "call", "package-upload", "query", "context", "delivery", "handoff", "snapshot", "poll", "watch", "batch", "recipe", "workflow"].includes(command.command)) {
       const argumentsValue = readArguments(command.input);
       command.argumentsValue = argumentsValue;
       argumentRedactions = collectArgumentRedactions(argumentsValue);
@@ -1616,10 +1742,11 @@ async function main(args = process.argv.slice(2)) {
       return;
     }
     if (command.command === "handoff") {
-      const { createHandoffContext, validateHandoffContext } = require("./handoff-context.js");
+      const { createHandoffContext, validateHandoffContext, inspectHandoffContext, createCodeHandoff } = require("./handoff-context.js");
       const output = inputValidation(() => command.action === "create"
         ? createHandoffContext(command.argumentsValue)
-        : validateHandoffContext(command.argumentsValue.context, {
+        : command.action === "code" ? createCodeHandoff(command.argumentsValue)
+        : (command.action === "inspect" ? inspectHandoffContext : validateHandoffContext)(command.argumentsValue.context, {
           current: command.argumentsValue.current,
           signal: command.argumentsValue.signal,
           now: command.argumentsValue.now,
@@ -1653,6 +1780,7 @@ async function main(args = process.argv.slice(2)) {
 
 module.exports = {
   main,
+  executeWithUsageTelemetry,
   executeConfirmedToolCall,
   REQUEST_TIMEOUT_MS,
   INPUT_MAX_BYTES,

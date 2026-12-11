@@ -3,6 +3,8 @@ scenarios:
   - id: deploy-current-project
     effect_case_id: rainbond-app-assistant.01
     entry_skill: rainbond-app-assistant
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-app-assistant/references/routing.md
       - rainbond-app-assistant/references/mainline.md
@@ -16,6 +18,8 @@ scenarios:
   - id: deploy-bare-git
     effect_case_id: rainbond-app-assistant.02
     entry_skill: rainbond-app-assistant
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-app-assistant/references/routing.md
       - rainbond-app-assistant/references/mainline.md
@@ -27,6 +31,8 @@ scenarios:
   - id: create-three-component-topology
     effect_case_id: rainbond-fullstack-bootstrap.01
     entry_skill: rainbond-fullstack-bootstrap
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-fullstack-bootstrap/modules/30-creation-rules.md
       - rainbond-fullstack-bootstrap/modules/50-workflow.md
@@ -41,6 +47,8 @@ scenarios:
   - id: diagnose-missing-dependency
     effect_case_id: rainbond-fullstack-troubleshooter.01
     entry_skill: rainbond-fullstack-troubleshooter
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-fullstack-troubleshooter/references/root-cause-rules.md
       - rainbond-fullstack-troubleshooter/references/operational-reference.md
@@ -53,6 +61,8 @@ scenarios:
   - id: verify-same-host-api-failure
     effect_case_id: rainbond-delivery-verifier.02
     entry_skill: rainbond-delivery-verifier
+    command_contract: true
+    host_setup: false
     references: []
     mock_trace:
       - {type: cli_invocation, bytes: 168}
@@ -63,6 +73,8 @@ scenarios:
   - id: initialize-monorepo
     effect_case_id: rainbond-project-init.01
     entry_skill: rainbond-project-init
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-project-init/references/manifest-rules.md
       - rainbond-project-init/references/workflow-and-verification.md
@@ -74,6 +86,8 @@ scenarios:
   - id: install-plugin-and-resume-ai
     effect_case_id: rainbond-platform-plugin-manager.02
     entry_skill: rainbond-platform-plugin-manager
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-platform-plugin-manager/references/plugin-lifecycle.md
       - rainbond-platform-plugin-manager/references/output-contract.md
@@ -87,6 +101,8 @@ scenarios:
   - id: reject-unsupported-multimodal-bypass
     effect_case_id: rainbond-ai-assistant.02
     entry_skill: rainbond-ai-assistant
+    command_contract: true
+    host_setup: false
     references:
       - rainbond-ai-assistant/references/gpu-provider-and-capacity.md
       - rainbond-ai-assistant/references/instance-deployment.md

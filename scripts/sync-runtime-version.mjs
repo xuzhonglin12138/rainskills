@@ -48,6 +48,8 @@ function canonicalFiles(sourceRoot, manifest) {
       const skillRoot = match[1];
       const generatedRuntimeGate = `${skillRoot}/references/generated/runtime-gate.md`;
       const runtimeGate = `${skillRoot}/references/runtime-gate.md`;
+      const commands = `${skillRoot}/references/generated/runtime-commands.md`;
+      if (fs.existsSync(path.join(sourceRoot, commands))) files.add(commands);
       files.add(
         fs.existsSync(path.join(sourceRoot, generatedRuntimeGate))
           ? generatedRuntimeGate

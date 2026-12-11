@@ -1,0 +1,42 @@
+# generated-by: scripts/sync-shared-contracts.mjs
+# source-sha256: f179d5f975d952051f393105e630f62b03521c0f3a06daf27fb13c160f1109af
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: rainskills.code-handoff.v1.request
+title: Bounded source repair handoff
+additionalProperties: false
+type: object
+required: [schema, repository, ref, service_id, event_id, summary, checks]
+properties:
+  schema: {const: rainskills.code-handoff.v1.request}
+  repository:
+    type: string
+    maxLength: 2048
+    description: Exact HTTP(S) repository URL with no userinfo, query, or fragment. No local path is accepted.
+  ref: {type: string, minLength: 1, maxLength: 256}
+  service_id: {type: string, minLength: 1, maxLength: 128}
+  event_id: {type: string, minLength: 1, maxLength: 128}
+  summary:
+    type: string
+    minLength: 1
+    maxLength: 2000
+    description: Single-line minimal error summary; credential-shaped content, URI/DSN userinfo and secret query values are redacted. Never pass full logs or configuration.
+  checks:
+    type: array
+    minItems: 1
+    maxItems: 8
+    items: {type: string, minLength: 1, maxLength: 240}
+$defs:
+  result:
+    type: object
+    required: [schema, repository, ref, service_id, event_id, summary, checks, next_action, publish_authorized, evidence_scope]
+    properties:
+      schema: {const: rainskills.code-handoff.v1.result}
+      repository: {type: string}
+      ref: {type: string}
+      service_id: {type: string}
+      event_id: {type: string}
+      summary: {type: string}
+      checks: {type: array}
+      next_action: {const: repair_source_then_revalidate}
+      publish_authorized: {const: false}
+      evidence_scope: {const: caller_supplied_unverified}

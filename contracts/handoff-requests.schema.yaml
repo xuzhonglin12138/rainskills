@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rainskills.handoff-requests.v1",
+  "title": "CLI HandoffContext request envelopes",
+  "description": "Select the create-input or validation-input definition referenced by the command. The existing HandoffContext state schema is unchanged.",
+  "$defs": {
+    "create-input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "producer",
+        "profile",
+        "observed_at",
+        "enterprise_id",
+        "team_id",
+        "team_name",
+        "region_name",
+        "app_id",
+        "app_name",
+        "snapshot_revision",
+        "source_kind",
+        "runtime_state",
+        "next_phase",
+        "invalidation_reason",
+        "endpoint",
+        "runtime_revision"
+      ],
+      "properties": {
+        "producer": {
+          "$ref": "handoff-context.schema.yaml#/properties/producer"
+        },
+        "profile": {
+          "$ref": "handoff-context.schema.yaml#/properties/profile"
+        },
+        "observed_at": {
+          "$ref": "handoff-context.schema.yaml#/properties/observed_at"
+        },
+        "enterprise_id": {
+          "$ref": "handoff-context.schema.yaml#/properties/enterprise_id"
+        },
+        "team_id": {
+          "$ref": "handoff-context.schema.yaml#/properties/team_id"
+        },
+        "team_name": {
+          "$ref": "handoff-context.schema.yaml#/properties/team_name"
+        },
+        "region_name": {
+          "$ref": "handoff-context.schema.yaml#/properties/region_name"
+        },
+        "app_id": {
+          "$ref": "handoff-context.schema.yaml#/properties/app_id"
+        },
+        "app_name": {
+          "$ref": "handoff-context.schema.yaml#/properties/app_name"
+        },
+        "snapshot_revision": {
+          "$ref": "handoff-context.schema.yaml#/properties/snapshot_revision"
+        },
+        "source_kind": {
+          "$ref": "handoff-context.schema.yaml#/properties/source_kind"
+        },
+        "runtime_state": {
+          "$ref": "handoff-context.schema.yaml#/properties/runtime_state"
+        },
+        "next_phase": {
+          "$ref": "handoff-context.schema.yaml#/properties/next_phase"
+        },
+        "invalidation_reason": {
+          "$ref": "handoff-context.schema.yaml#/properties/invalidation_reason"
+        },
+        "endpoint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verified runtime endpoint used only for a fingerprint; never include credentials."
+        },
+        "runtime_revision": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "validation-input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context",
+        "current"
+      ],
+      "properties": {
+        "context": {
+          "$ref": "handoff-context.schema.yaml"
+        },
+        "current": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile",
+            "endpoint",
+            "runtime_revision",
+            "enterprise_id",
+            "team_id",
+            "region_name",
+            "app_id",
+            "source_kind",
+            "snapshot_revision"
+          ],
+          "properties": {
+            "producer": {
+              "$ref": "handoff-context.schema.yaml#/properties/producer"
+            },
+            "profile": {
+              "$ref": "handoff-context.schema.yaml#/properties/profile"
+            },
+            "observed_at": {
+              "$ref": "handoff-context.schema.yaml#/properties/observed_at"
+            },
+            "enterprise_id": {
+              "$ref": "handoff-context.schema.yaml#/properties/enterprise_id"
+            },
+            "team_id": {
+              "$ref": "handoff-context.schema.yaml#/properties/team_id"
+            },
+            "team_name": {
+              "$ref": "handoff-context.schema.yaml#/properties/team_name"
+            },
+            "region_name": {
+              "$ref": "handoff-context.schema.yaml#/properties/region_name"
+            },
+            "app_id": {
+              "$ref": "handoff-context.schema.yaml#/properties/app_id"
+            },
+            "app_name": {
+              "$ref": "handoff-context.schema.yaml#/properties/app_name"
+            },
+            "snapshot_revision": {
+              "$ref": "handoff-context.schema.yaml#/properties/snapshot_revision"
+            },
+            "source_kind": {
+              "$ref": "handoff-context.schema.yaml#/properties/source_kind"
+            },
+            "runtime_state": {
+              "$ref": "handoff-context.schema.yaml#/properties/runtime_state"
+            },
+            "next_phase": {
+              "$ref": "handoff-context.schema.yaml#/properties/next_phase"
+            },
+            "invalidation_reason": {
+              "$ref": "handoff-context.schema.yaml#/properties/invalidation_reason"
+            },
+            "endpoint": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Verified runtime endpoint used only for a fingerprint; never include credentials."
+            },
+            "runtime_revision": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "signal": {
+          "enum": [
+            null,
+            "runtime-reconnect",
+            "unauthorized-401",
+            "forbidden-403",
+            "not-found",
+            "revision-conflict"
+          ]
+        },
+        "now": {
+          "type": "number",
+          "description": "Current host epoch milliseconds; production callers normally omit it."
+        },
+        "max_age_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000,
+          "default": 30000,
+          "description": "May tighten the observation freshness limit; may not extend it."
+        }
+      }
+    }
+  }
+}

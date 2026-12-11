@@ -1,5 +1,5 @@
 <!-- generated-by: scripts/sync-runtime-contracts.mjs -->
-<!-- source-sha256: 47d45ad16b7b603931be67a2190385b2431797f508ce9312af8771fc97f26dfc -->
+<!-- source-sha256: 77f33063e5bab53e7378660f1349babb5f9528e3803c6322e978dffc25b6d7e4 -->
 <!-- profile: cli -->
 <!-- rainskills-runtime-routing:start -->
 # 缺少运行环境时（生成文件）

@@ -145,7 +145,138 @@ function validateHandoffContext(context, { current, signal = null, now = Date.no
   return { valid: true, reason: null };
 }
 
+
+/** Opt-in richer inspection; legacy validate output remains stable. */
+function inspectHandoffContext(context, options = {}) {
+  const now = options.now ?? Date.now();
+  const maxAgeMs = options.maxAgeMs ?? 30_000;
+  if (!Number.isFinite(now) || !Number.isInteger(maxAgeMs) || maxAgeMs < 0 || maxAgeMs > 30_000 || !Number.isFinite(Date.parse(context?.observed_at)) || Date.parse(context.observed_at) > now) {
+    return { schema: "rainskills.handoff-inspection.v1", valid: false, reason: "invalid-observation-time", identity_reusable: false, refresh_required: ["runtime_identity", "workspace_identity", "mutable_state"] };
+  }
+  const result = validateHandoffContext(context, { ...options, now, maxAgeMs });
+  const refresh = {
+    "mutable-state-stale": ["mutable_state"],
+    "snapshot-revision-changed": ["mutable_state"],
+    "revision-conflict": ["mutable_state"],
+    "source-strategy-changed": ["source", "mutable_state"],
+    "workspace-identity-changed": ["workspace_identity", "mutable_state"],
+    "not-found": ["workspace_identity", "mutable_state"],
+  };
+  const refreshRequired = result.valid ? [] : refresh[result.reason] || ["runtime_identity", "workspace_identity", "mutable_state"];
+  return { schema: "rainskills.handoff-inspection.v1", ...result, identity_reusable: !refreshRequired.includes("runtime_identity") && !refreshRequired.includes("workspace_identity"), refresh_required: refreshRequired };
+}
+
+function redactHandoffUri(uri, prefix, rest) {
+  // URI userinfo is credential-bearing regardless of scheme (including jdbc:).
+  const withoutUserinfo = rest.replace(/^[^/?#]*@/, "[REDACTED]@");
+  const sanitizedQuery = withoutUserinfo.replace(/([?&;])([^=?&;#]+)=([^&#;]*)/g,
+    (field, separator, encodedName) => {
+      let name;
+      try {
+        name = encodedName.replace(/\+/g, " ");
+        for (let pass = 0; pass < 3; pass += 1) {
+          const decoded = decodeURIComponent(name);
+          if (decoded === name) break;
+          name = decoded;
+        }
+      } catch { return `${separator}[REDACTED]`; }
+      return /^(?:user|username|user_name)$|password|passwd|pwd|secret|token|credential|api.?key|access.?key|auth|cookie|signature|session/i.test(name)
+        ? `${separator}${encodedName}=[REDACTED]` : field;
+    });
+  return prefix + sanitizedQuery;
+}
+
+function decodeDiagnosticUris(value) {
+  // Decode only outer diagnostic encoding; keep URI components encoded until
+  // userinfo/query redaction, so encoded whitespace cannot split a credential.
+  const uriShape = /\b(?:[a-z][a-z0-9+.-]*:)+\/\//i;
+  return value.replace(/[^\s"'<>]*%[0-9a-f]{2}[^\s"'<>]*/gi, token => {
+    if (uriShape.test(token)) return token;
+    let decoded = token;
+    for (let pass = 0; pass < 3; pass += 1) {
+      try {
+        const next = decodeURIComponent(decoded);
+        if (next === decoded) break;
+        decoded = next;
+        if (uriShape.test(decoded)) break;
+      } catch {
+        return token.replace(/\b[a-z][a-z0-9+.-]*%(?:25)*3a[^\s]*/gi,
+          "[connection URI omitted]");
+      }
+    }
+    if (uriShape.test(decoded)) {
+      const start = decoded.search(uriShape);
+      if (/\s/.test(decoded.slice(start))) {
+        return decoded.slice(0, start) + "[connection URI omitted]";
+      }
+      return decoded;
+    }
+    const looksLikeHeader = /(?:proxy[-_])?authorization["']?\s*[:=]/i.test(decoded);
+    return looksLikeHeader ? decoded.replace(/[\r\n\t]/g, " ") : token;
+  });
+}
+
+function redactAuthorizationHeaders(value) {
+  const header = /(?:\\?["'])?(?:proxy[-_])?authorization(?:\\?["'])?\s*[:=]\s*/gi;
+  let cursor = 0;
+  let result = "";
+  let match;
+  while ((match = header.exec(value)) !== null) {
+    const valueStart = header.lastIndex;
+    const quote = value[valueStart];
+    let end = value.length;
+    if (quote === '"' || quote === "'") {
+      // JSON/dict values may contain escaped quotes and Digest comma parameters.
+      for (let index = valueStart + 1; index < value.length; index += 1) {
+        if (value[index] === "\\") index += 1;
+        else if (value[index] === quote) {
+          end = index + 1;
+          break;
+        }
+      }
+    }
+    // Unquoted header values have no safe delimiter in a one-line diagnostic.
+    // Retain the useful prefix, but remove the whole remaining value, not a token.
+    result += value.slice(cursor, match.index) + "[authorization REDACTED]";
+    cursor = end;
+    header.lastIndex = end;
+  }
+  return result + value.slice(cursor);
+}
+
+function redactHandoffText(value) {
+  return redactAuthorizationHeaders(decodeDiagnosticUris(value))
+    .replace(/\b((?:[a-z][a-z0-9+.-]*:)+\/\/)([^\s"'<>]+)/gi, redactHandoffUri)
+    // Go/MySQL DSNs commonly omit a URI scheme: user:pass@tcp(host)/db.
+    .replace(/\b[^\s;=]+:[^\s@]+@((?:tcp|unix)\([^)]*\))/gi, "[REDACTED]@$1")
+    .replace(/\bBearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
+    .replace(/\b(?:[\w.-]*(?:password|passwd|pwd|secret|token|credential|api[_-]?key|authorization|cookie)[\w.-]*)["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, "[credential REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[JWT REDACTED]")
+    .replace(/-----BEGIN[\s\S]*?-----END[^\n]*-----/g, "[KEY REDACTED]");
+}
+
+function createCodeHandoff(value) {
+  const allowed = new Set(["schema", "repository", "ref", "service_id", "event_id", "summary", "checks"]);
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.schema !== "rainskills.code-handoff.v1.request" || Object.keys(value).some(k => !allowed.has(k))) throw new Error("invalid code handoff input");
+  const limits = { repository: 2048, ref: 256, service_id: 128, event_id: 128, summary: 2000 };
+  for (const [key, limit] of Object.entries(limits)) {
+    if (typeof value[key] !== "string" || !value[key].trim() || value[key].length > limit || /[\u0000-\u001f\u007f]/.test(value[key])) throw new Error("invalid code handoff field");
+  }
+  const repository = new URL(value.repository);
+  if (!["https:", "http:"].includes(repository.protocol) || repository.username || repository.password || repository.search || repository.hash) throw new Error("code handoff repository must not contain credentials or URL parameters");
+  if (!Array.isArray(value.checks) || value.checks.length < 1 || value.checks.length > 8 || value.checks.some(v => typeof v !== "string" || !v.trim() || v.length > 240 || /[\u0000-\u001f\u007f]/.test(v))) throw new Error("invalid code handoff checks");
+  return {
+    schema: "rainskills.code-handoff.v1.result", repository: value.repository, ref: value.ref,
+    service_id: value.service_id, event_id: value.event_id,
+    summary: redactHandoffText(value.summary), checks: value.checks.map(redactHandoffText),
+    next_action: "repair_source_then_revalidate", publish_authorized: false,
+    evidence_scope: "caller_supplied_unverified",
+  };
+}
+
 module.exports = {
+  inspectHandoffContext,
+  createCodeHandoff,
   createHandoffContext,
   validateHandoffContext,
 };

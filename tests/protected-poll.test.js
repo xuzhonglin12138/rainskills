@@ -32,9 +32,8 @@ test("poll input is bounded and read-only", () => {
   assert.doesNotThrow(() => poll.validatePollInput("rainbond_get_instance", input()));
 });
 
-test("component convergence policies return after one sixty-second wait", () => {
+test("component convergence preserves each sixty-second read and delegates continuation to the current Gate", () => {
   for (const relativePath of [
-    "contracts/runtime/cli-base.md",
     "rainbond-app-assistant/references/mainline.md",
     "rainbond-fullstack-bootstrap/modules/44-source-build-rules.md",
     "rainbond-fullstack-bootstrap/modules/45-package-rules.md",
@@ -43,9 +42,51 @@ test("component convergence policies return after one sixty-second wait", () => 
     const content = fs.readFileSync(path.join(root, relativePath), "utf8");
     assert.match(content, /rainbond_wait_for_build_completion\(timeout=60\)/, relativePath);
     assert.match(content, /status=running/, relativePath);
-    assert.match(content, /结束当前回复|end the current turn/i, relativePath);
-    assert.match(content, /不得[^\n]*(?:再次等待|手工轮询|继续轮询)/, relativePath);
+    assert.match(content, /当前 Runtime Gate.*同一 event.*累计预算/, relativePath);
+    assert.match(content, /禁止重放构建.*手工 sleep.*后台日志采集/, relativePath);
+    assert.match(content, /预算、取消、结果未知或平台故障时停止/, relativePath);
+    assert.doesNotMatch(content, /status=running[^\n]*(?:立即结束当前回复|end the current turn)/i, relativePath);
+    assert.doesNotMatch(content, /running[^\n]*never authorizes another wait in the current turn/i, relativePath);
   }
+});
+
+test("CLI Gate allows only a protected same-event watch without resetting or replaying work", () => {
+  const content = fs.readFileSync(path.join(root, "contracts/runtime/cli-base.md"), "utf8");
+  assert.match(content, /overlay.*只读 `watch`.*原 event\/service.*身份/);
+  assert.match(content, /保持同一宿主句柄至终态或有界暂停/);
+  assert.match(content, /rainbond_wait_for_build_completion\(timeout=60\)/);
+  assert.match(content, /`poll`.*最多 60 秒的一次观察/);
+  assert.match(content, /receipt 恢复不重置预算、不重放写/);
+  assert.match(content, /禁止自己写 sleep\/后台采集循环/);
+  assert.match(content, /取消观察不证明远端已停/);
+  assert.doesNotMatch(content, /status=running[^\n]*(?:立即结束当前回复|end the current turn)/i);
+});
+
+test("open-source deployment and image-pull guidance use the declared protected watch", () => {
+  const id = "rainbond-opensource-app-deploy";
+  const YAML = require("yaml");
+  const overlay = YAML.parse(fs.readFileSync(path.join(root, "contracts/runtime/skills", `${id}.yaml`), "utf8"));
+  assert(overlay.command_set.includes("watch"));
+  assert(overlay.cli_only_commands.includes("watch"));
+  const commands = fs.readFileSync(path.join(root, id, "references/generated/runtime-commands.md"), "utf8");
+  const contract = JSON.parse(commands.match(/```json\n([\s\S]*?)\n```/)[1]);
+  assert.equal(contract.input_commands.watch.stdin_schema_source, "schemas/generated/watch.schema.yaml");
+  assert(fs.existsSync(path.join(root, id, contract.input_commands.watch.stdin_schema_source)));
+  for (const name of ["deployment-workflow.md", "failure-mode-playbook.md"]) {
+    const content = fs.readFileSync(path.join(root, id, "references", name), "utf8");
+    assert.match(content, /same protected watch handle/);
+    assert.match(content, /same anchored event/);
+    assert.doesNotMatch(content, /running[^\n]*(?:end the turn|end the current turn|never authorizes another wait)/i);
+  }
+});
+
+test("embedded observation remains limited to real server capabilities, never a claimed client watch", () => {
+  const content = fs.readFileSync(path.join(root, "contracts/runtime/embedded-base.md"), "utf8");
+  assert.match(content, /长任务只使用服务端明确提供的跟踪能力/);
+  assert.match(content, /不提供客户端 watch/);
+  assert.match(content, /缺能力时保留 event.*恢复方式/);
+  assert.match(content, /不运行 shell\/Node\/curl\/本机 CLI/);
+  assert.match(content, /未知写先查询.*禁止重放或换传输/);
 });
 
 test("poll keeps unchanged states inside CLI and emits only transitions", async () => {

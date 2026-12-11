@@ -56,9 +56,8 @@ class PackageUploadWorkflowContractTest(unittest.TestCase):
 
     def test_runtime_contract_pins_the_complete_package_upload_argv(self) -> None:
         generated = BOOTSTRAP_RUNTIME_GATE.read_text(encoding="utf-8")
-        gate = generated.split("<!-- rainskills-runtime-gate:start -->", 1)[1].split(
-            "<!-- rainskills-runtime-gate:end -->", 1
-        )[0]
+        self.assertIn("runtime-commands.md", generated)
+        gate = BOOTSTRAP_RUNTIME_GATE.with_name("runtime-commands.md").read_text(encoding="utf-8")
         match = re.search(r"```json\n([\s\S]*?)\n```", gate)
         self.assertIsNotNone(match, "bootstrap runtime gate JSON is missing")
         contract = json.loads(match.group(1))

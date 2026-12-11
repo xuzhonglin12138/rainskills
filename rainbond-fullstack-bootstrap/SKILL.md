@@ -85,7 +85,7 @@ For a known single dependency edge, do not call `describe`; query `operation=sum
 - Frontend `access_mode` and reverse-proxy behavior are explicit; do not expose a backend publicly merely to make a frontend work.
 - Package upload uses the fixed protected helper contract and always cleans local staging according to its stop rules.
 - Preserve source kind, ref, monorepo context, Dockerfile choice, and user-selected delivery mode.
-- **Always-on Guardrail 7 — proxy policy is closed:** rewrite `github.com` only to `https://ghfast.top`, rewrite `docker.io` only to `docker.1ms.run`, and for Other public registries try the original URL directly unless a canonical policy explicitly allows another mapping.
+- **Always-on Guardrail 7 — proxy policy is closed:** with explicit user choice or measured evidence from the actual executor, rewrite `github.com` only to `https://ghfast.top`, rewrite `docker.io` only to `docker.1ms.run`, and for Other public registries try the original URL directly unless a canonical policy explicitly allows another mapping.
 - Every write invalidates only the affected mutable snapshot; runtime and identity fingerprints remain reusable until an explicit schema invalidation condition occurs.
 
 ## Output selection

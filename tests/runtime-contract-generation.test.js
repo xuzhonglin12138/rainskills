@@ -45,9 +45,17 @@ function generatedRoutingPath(root, skillId) {
   return path.join(root, skillId, "references", "generated", "runtime-routing.md");
 }
 
+function commandContent(skillId) {
+  return fs.readFileSync(path.join(repoRoot, skillId, "references", "generated", "runtime-commands.md"), "utf8");
+}
+
+function hostContent(skillId) {
+  return fs.readFileSync(path.join(repoRoot, skillId, "references", "generated", "runtime-hosts.md"), "utf8");
+}
+
 function extractContract(content) {
   const match = content.match(/```json\n([\s\S]*?)\n```/);
-  assert(match, "generated CLI Runtime Gate must contain its fixed JSON contract");
+  assert(match, "generated command reference must contain its fixed JSON contract");
   return JSON.parse(match[1]);
 }
 
@@ -99,9 +107,11 @@ test("generated CLI references are current, source-digested, and preserve comman
     assert.match(content, /source-sha256: [a-f0-9]{64}/);
     assert.match(content, /profile: cli/);
     assert.match(content, /rainskills\.runtime-connect-result\.v1/);
-    assert.match(content, /write_stdin/);
+    assert.match(hostContent(skillId), /write_stdin/);
+    assert.match(content, /runtime-hosts\.md/);
+    assert.match(content, /runtime-commands\.md/);
     assert.match(content, /403/);
-    const contract = extractContract(content);
+    const contract = extractContract(commandContent(skillId));
     assert.equal(contract.package_version, `rainskills@${require("../package.json").version}`, skillId);
     for (const command of Object.values(contract.input_commands)) {
       assert(command.argv.includes("--skill-id"), skillId);
@@ -110,14 +120,14 @@ test("generated CLI references are current, source-digested, and preserve comman
   }
 
   assert.deepEqual(
-    Object.keys(extractContract(fs.readFileSync(generatedPath(repoRoot, "rainbond-platform-query"), "utf8")).input_commands),
+    Object.keys(extractContract(commandContent("rainbond-platform-query")).input_commands),
     ["query"],
   );
   assert("delivery_probe" in extractContract(
-    fs.readFileSync(generatedPath(repoRoot, "rainbond-delivery-verifier"), "utf8"),
+    commandContent("rainbond-delivery-verifier"),
   ).input_commands);
   assert("package_upload" in extractContract(
-    fs.readFileSync(generatedPath(repoRoot, "rainbond-fullstack-bootstrap"), "utf8"),
+    commandContent("rainbond-fullstack-bootstrap"),
   ).input_commands);
 });
 

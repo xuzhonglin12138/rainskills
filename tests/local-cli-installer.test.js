@@ -61,7 +61,7 @@ test("installed compatibility bridge loads handoff helpers from the complete bun
 test("installed handoff, snapshot and poll execute through the compatibility entrypoint", async (t) => {
   const { home, root } = await installationFixture(t);
   const { smokeInstalledRuntime } = require(path.join(root, "lib/rainskills/bin/runtime-smoke.js"));
-  assert.deepEqual(await smokeInstalledRuntime(home), { status: "ok", checked: ["handoff", "snapshot", "poll"] });
+  assert.deepEqual(await smokeInstalledRuntime(home), { status: "ok", checked: ["handoff", "snapshot", "poll", "watch"] });
 });
 
 function snapshot(directory) {

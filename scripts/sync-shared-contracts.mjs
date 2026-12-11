@@ -6,6 +6,8 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { RUNTIME_SKILL_IDS, readRuntimeOverlay, CLI_COMMAND_SCHEMA_DOCUMENTS, CLI_ONLY_REQUEST_SCHEMAS } from "./lib/runtime-contracts.mjs";
+
 const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const customerSkills = Object.freeze([
   "rainbond-ai-assistant",
@@ -139,6 +141,30 @@ function run({ sourceRoot, check }) {
       if (!fs.existsSync(target) || fs.readFileSync(target, "utf8") !== expected) {
         stale.push(path.relative(sourceRoot, target));
         if (!check) writeAtomically(target, expected);
+      }
+    }
+  }
+  for (const skillId of RUNTIME_SKILL_IDS) {
+    const overlay = readRuntimeOverlay(sourceRoot, skillId);
+    const filenames = new Set(overlay.command_set.flatMap(command => CLI_COMMAND_SCHEMA_DOCUMENTS[command] || []));
+    for (const filename of filenames) {
+      const canonical = fs.readFileSync(path.join(sourceRoot, "contracts", filename), "utf8");
+      const expected = `# generated-by: scripts/sync-shared-contracts.mjs\n# source-sha256: ${sha256(canonical)}\n${canonical}`;
+      const target = path.join(sourceRoot, skillId, "schemas", "generated", filename);
+      if (!fs.existsSync(target) || fs.readFileSync(target, "utf8") !== expected) {
+        stale.push(path.relative(sourceRoot, target));
+        if (!check) writeAtomically(target, expected);
+      }
+    }
+    // A removed capability must not leave a stale request contract in the bundle.
+    for (const filename of CLI_ONLY_REQUEST_SCHEMAS) {
+      const target = path.join(sourceRoot, skillId, "schemas", "generated", filename);
+      if (!filenames.has(filename) && fs.existsSync(target)) {
+        if (!fs.readFileSync(target, "utf8").startsWith("# generated-by: scripts/sync-shared-contracts.mjs\n")) {
+          throw new Error(`refusing to remove non-generated schema: ${path.relative(sourceRoot, target)}`);
+        }
+        stale.push(path.relative(sourceRoot, target));
+        if (!check) fs.unlinkSync(target);
       }
     }
   }

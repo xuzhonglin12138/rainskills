@@ -10,6 +10,7 @@ Use this playbook only after matching fresh Rainbond and application evidence. I
 - Lost state or generated keys
 - Self-provisioning dependencies
 - Slow or failed image pulls
+- Shared-storage or control-plane failure during a build
 - Secure-cookie last mile
 - Installer-generated Compose and Helm parser fallback
 - Duplicate internal domains
@@ -58,9 +59,23 @@ Do not repair a dependency that is already self-provisioning successfully.
 
 **Evidence:** deployment remains in image download or component creation longer than normal.
 
-**Action:** keep waiting on the anchored event while progress remains non-terminal. Large or overseas images may pull slowly. Only diagnose after a terminal error or concrete pod event identifies authentication, registry reachability, missing tag, rate limit, or pull failure.
+**Action:** use the Runtime Gate's same protected watch handle and the same anchored event while the image pull is pending. Keep the cumulative budget and exact receipt input; report meaningful progress without manual wait loops, another build or budget resets. At cancellation, budget exhaustion or a genuine blocker, stop and retain the event. Authorization, conflict, rate-limit and platform refusals cannot be retried through receipt replay. Large or overseas images may pull slowly. Diagnose only after a terminal error or concrete pod event identifies authentication, registry reachability, missing tag, rate limit, or pull failure.
 
 After a confirmed terminal pull failure, try at most one approved registry/proxy correction. If the same image remains unreachable, stop instead of looping.
+
+Separate registry layers (including Dockerfile `FROM`), OS packages (apt), and language packages (npm/pnpm/pip). A registry mirror does not accelerate the other two. Candidate mirrors must be user-provided, organization-approved, or documented by the upstream/vendor; never invent a list of public proxies. Probe the exact image/tag/architecture from the actual builder or pull environment using existing authorized capabilities, then preserve the upstream digest where verifiable. A reachable mirror homepage or agent-host download is insufficient evidence. Keep credentials at their original registry and do not forward private image credentials to a public mirror. Make at most one verified fallback within the existing repair budget; changing cluster-wide BuildKit/runtime mirror configuration requires separately authorized platform scope.
+
+For HTTPS package-source failures, distinguish missing CA trust from network slowness. Repair the trust chain using the official base-image/package guidance or hand off the build-source change. Do not disable certificate verification or silently downgrade HTTPS to HTTP. Do not replace delivery mode or repeatedly rebuild merely to test different mirrors.
+
+## Shared-storage or control-plane failure during a build
+
+**Evidence:** image export/push coincides with registry timeouts, console empty replies, a shared database becoming unready, or kernel NFS timeouts / blocked storage tasks. Temporal correlation alone does not establish that the build caused the incident.
+
+**Action:** stop new application writes, uploads, builds, pushes and publication. Preserve the event, timestamps and bounded evidence, report a platform incident, and follow the platform protection gate. A failed transport is not an expired token. Do not repeatedly reconnect, switch console ports/environments, delete components or start local-image fallbacks. Do not infer service ownership from a neighboring port returning a static homepage.
+
+If the user authorizes platform recovery and host access, inspect the verified host's storage, actual memory/I/O pressure, blocked-task stacks, database readiness and Service endpoints. Stop only the incident build through an available supported cancellation path, verify termination and preserve its source/cache/data. Never start by force-deleting the database, rebooting the host, restarting all NFS clients, unmounting storage, dropping caches or removing volumes. A measured, reversible host adjustment must record its previous value, scope and verification; an incident-specific thread count is not a universal fix.
+
+Recovery requires fresh evidence that storage responds, database and affected console Pods are ready, endpoints are restored, and both the original user URL and a database-dependent console route work. A root-page HTTP 200, NFS service `active`, or Pod `Running` alone is insufficient. Keep the application task stopped until the user authorizes resuming it.
 
 ## Secure-cookie last mile
 

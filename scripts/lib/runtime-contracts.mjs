@@ -11,6 +11,20 @@ export const RUNTIME_SKILL_IDS = Object.freeze([
   "rainbond-scheduled-task",
   "rainbond-template-installer",
 ]);
+// File-backed CLI request documents shipped within each independent Skill.
+// Other schema_source values are live catalog/schema identifiers, not paths.
+export const CLI_COMMAND_SCHEMA_DOCUMENTS = Object.freeze({
+  watch: ["watch.schema.yaml"],
+  handoff_create: ["handoff-requests.schema.yaml", "handoff-context.schema.yaml"],
+  handoff_validate: ["handoff-requests.schema.yaml", "handoff-context.schema.yaml"],
+  handoff_inspect: ["handoff-requests.schema.yaml", "handoff-context.schema.yaml"],
+  handoff_code: ["code-handoff.schema.yaml"],
+  workflow: ["deployment-workflow.schema.yaml", "confirmed-batch.schema.yaml"],
+});
+export const CLI_ONLY_REQUEST_SCHEMAS = Object.freeze([
+  "watch.schema.yaml", "code-handoff.schema.yaml", "deployment-workflow.schema.yaml", "handoff-requests.schema.yaml",
+]);
+
 const OVERLAY_KEYS = Object.freeze([
   "schema", "skill_id", "profiles", "command_set", "version_guard",
   "missing_runtime_mode", "scope_discriminator", "resume_target", "invariants",
@@ -19,7 +33,7 @@ const OPTIONAL_OVERLAY_KEYS = ["cli_only_commands"];
 const PROFILES = new Set(["cli", "embedded"]);
 const COMMANDS = new Set([
   "context_resolve", "list", "describe", "read", "query", "snapshot", "poll", "package_upload",
-  "delivery_probe", "handoff_create", "handoff_validate", "call", "call_confirm", "batch", "recipe",
+  "delivery_probe", "handoff_create", "handoff_validate", "handoff_inspect", "handoff_code", "watch", "workflow", "call", "call_confirm", "batch", "recipe",
 ]);
 const VERSION_GUARDS = new Set(["required", "none"]);
 const MISSING_RUNTIME_MODES = new Set([
@@ -55,7 +69,7 @@ export function validateRuntimeOverlay(overlay, expectedSkillId = overlay?.skill
   if (overlay.cli_only_commands !== undefined && (!Array.isArray(overlay.cli_only_commands)
     || new Set(overlay.cli_only_commands).size !== overlay.cli_only_commands.length
     || overlay.cli_only_commands.some((value) => !overlay.command_set.includes(value)))) throw new Error("cli_only_commands must be a unique command_set subset");
-  for (const command of ["batch", "recipe"]) {
+  for (const command of ["batch", "recipe", "watch", "workflow", "handoff_code", "handoff_inspect"]) {
     if (overlay.command_set.includes(command) && !overlay.cli_only_commands?.includes(command)) throw new Error(`${command} must be CLI-only`);
   }
   if (!overlay.profiles.includes("cli")) throw new Error("profiles must include cli");
@@ -102,6 +116,14 @@ function buildCommand(skillId, command) {
     argv: commandArgv(skillId, "poll", "<read-tool>", "--input", "-"),
     stdin_schema_source: "rainskills.protected-poll.v1.request",
   };
+  if (command === "watch") return {
+    argv: commandArgv(skillId, "watch", "<read-tool>", "--input", "-"),
+    stdin_schema_source: "schemas/generated/watch.schema.yaml",
+  };
+  if (["handoff_inspect", "handoff_code"].includes(command)) return {
+    argv: commandArgv(skillId, "handoff", command === "handoff_inspect" ? "inspect" : "code", "--input", "-"),
+    stdin_schema_source: command === "handoff_code" ? "schemas/generated/code-handoff.schema.yaml" : "schemas/generated/handoff-requests.schema.yaml#/$defs/validation-input",
+  };
   if (command === "package_upload") return { argv: commandArgv(skillId, "package-upload", "--archive", "<archive-path>", "--input", "-"), stdin_schema_source: "rainbond_init_package_upload.upload_request" };
   if (command === "delivery_probe") return {
     argv: commandArgv(skillId, "delivery", "probe", "--input", "-"),
@@ -111,16 +133,16 @@ function buildCommand(skillId, command) {
   };
   if (command === "handoff_create") return {
     argv: commandArgv(skillId, "handoff", "create", "--input", "-"),
-    stdin_schema_source: "contracts/handoff-context.schema.yaml#create-input",
+    stdin_schema_source: "schemas/generated/handoff-requests.schema.yaml#/$defs/create-input",
   };
   if (command === "handoff_validate") return {
     argv: commandArgv(skillId, "handoff", "validate", "--input", "-"),
-    stdin_schema_source: "contracts/handoff-context.schema.yaml#validation-input",
+    stdin_schema_source: "schemas/generated/handoff-requests.schema.yaml#/$defs/validation-input",
   };
-  if (["batch", "recipe"].includes(command)) return {
+  if (["batch", "recipe", "workflow"].includes(command)) return {
     argv: commandArgv(skillId, command, "--input", "-"),
     confirm_argv: [...commandArgv(skillId, command, "--input", "-"), "--confirm", "<confirmation-id>"],
-    stdin_schema_source: command === "batch" ? "schemas/generated/confirmed-batch.schema.yaml" : "schemas/generated/component-recipe.schema.yaml",
+    stdin_schema_source: command === "workflow" ? "schemas/generated/deployment-workflow.schema.yaml" : command === "batch" ? "schemas/generated/confirmed-batch.schema.yaml" : "schemas/generated/component-recipe.schema.yaml",
   };
   if (command === "call") return { argv: commandArgv(skillId, "call", "<tool>", "--input", "-"), stdin_schema_source: "tool-catalog" };
   if (command === "call_confirm") return { argv: [...commandArgv(skillId, "call", "<tool>", "--input", "-"), "--confirm", "<confirmation-id>"], stdin_schema_source: "same-confirmed-input" };
@@ -162,11 +184,11 @@ export function renderRuntimeGate({ sourceRoot, packageVersion, overlay, profile
   const canonicalOverlay = `${JSON.stringify(overlay, null, 2)}\n`;
   const sourceDigest = sha256(`${base}\0${schema}\0${canonicalOverlay}\0${packageVersion}\0${profile}`);
   const contextGuidance = overlay.command_set.includes("context_resolve")
-    ? "`context resolve` 是无状态调用。首次 stdin 固定为 `{\"required\":[\"enterprise\",\"workspace\"]}` 字面请求体；显式 team/region 放入 `hints`，多候选选择通过 `selection.option_id` 重新查询验证。不得执行 `context select` 或写本地 context。所有可变 `call` 必须先取得 confirmation ID，再以完全相同输入追加 `--confirm` 执行一次。"
+    ? "`context resolve` 是无状态调用。只在身份未解析或失效时调用；首次 stdin 固定为 `{\"required\":[\"enterprise\",\"workspace\"]}` 字面请求体；显式 team/region 放入 `hints`，多候选选择通过 `selection.option_id` 重新查询验证。不得执行 `context select` 或写本地 context。所有可变 `call` 必须先取得 confirmation ID，再以完全相同输入追加 `--confirm` 执行一次。"
     : "本 Skill 不解析或持久化 workspace context，也不拥有 mutation 命令；只可执行 overlay 声明的固定只读命令。";
   const versionGuard = overlay.version_guard === "required"
-    ? `运行状态的 \`package_version\` 必须与下方 JSON contract 完全一致；缺失或不一致时先执行固定版本 \`rainskills@${packageVersion}\` 的更新/修复流程。不得在版本错配时继续业务调用。`
-    : "运行状态必须来自固定 launcher；不得使用未验证的替代 CLI 或传输。";
+    ? `运行状态的 \`package_version\` 必须与命令契约的 package_version 完全一致；缺失或不一致时先执行固定版本 \`rainskills@${packageVersion}\` 的更新/修复流程。不得在版本错配时继续业务调用。`
+    : `运行包为 \`rainskills@${packageVersion}\`。运行状态必须来自固定 launcher；不得使用未验证的替代 CLI 或传输。`;
   const body = fillTemplate(base, {
     VERSION_GUARD: versionGuard,
     CONTEXT_GUIDANCE: contextGuidance,
@@ -181,6 +203,18 @@ export function renderRuntimeGate({ sourceRoot, packageVersion, overlay, profile
     CONTRACT_JSON: profile === "cli" ? JSON.stringify(runtimeContract(packageVersion, overlay), null, 2) : "",
   });
   return `<!-- generated-by: scripts/sync-runtime-contracts.mjs -->\n<!-- source-sha256: ${sourceDigest} -->\n<!-- profile: ${profile} -->\n${body.trimEnd()}\n`;
+}
+
+export function renderRuntimeCommands({ sourceRoot, packageVersion, overlay }) {
+  validateRuntimeOverlay(overlay, overlay.skill_id);
+  const json = JSON.stringify(runtimeContract(packageVersion, overlay), null, 2);
+  const digest = sha256(`${json}\0${fs.readFileSync(path.join(sourceRoot, "contracts", "runtime", "overlay.schema.json"), "utf8")}`);
+  return `<!-- generated-by: scripts/sync-runtime-contracts.mjs -->\n<!-- source-sha256: ${digest} -->\n<!-- profile: cli -->\n# Fixed CLI commands (on demand)\n\nRead only the command required by this phase. These argv are exact; substitute documented placeholders and keep JSON on stdin. Approval and host waiting rules remain in runtime-gate.md and runtime-hosts.md. For watch, read schemas/generated/watch.schema.yaml relative to this installed Skill root if field details are needed. Use the real read-tool response shape for status_path (an event list is not a status string), and match an exact event/service/job/instance. Keep the same input when adding a returned receipt. terminal event/job receipts are historical evidence, not fresh readiness. handoff inspect reports identity reuse separately from mutable freshness; handoff code is caller-supplied unverified material and never authorizes publication.\n\n\`\`\`json\n${json}\n\`\`\`\n`;
+}
+
+export function renderRuntimeHosts({ sourceRoot }) {
+  const body = fs.readFileSync(path.join(sourceRoot, "contracts", "runtime", "cli-hosts.md"), "utf8");
+  return `<!-- generated-by: scripts/sync-runtime-contracts.mjs -->\n<!-- source-sha256: ${sha256(body)} -->\n<!-- profile: cli -->\n${body.trimEnd()}\n`;
 }
 
 function readRoutingModes(sourceRoot) {
@@ -302,6 +336,16 @@ export function syncRuntimeContracts({ sourceRoot, check = false, profile = "cli
       if (!check) writeAtomically(generatedRoutingPath, expectedRouting);
     }
     if (profile === "cli") {
+      for (const [filename, content] of [
+        ["runtime-commands.md", renderRuntimeCommands({ sourceRoot, packageVersion: packageInfo.version, overlay })],
+        ["runtime-hosts.md", renderRuntimeHosts({ sourceRoot })],
+      ]) {
+        const generated = path.join(sourceRoot, skillId, "references", "generated", filename);
+        if (!fs.existsSync(generated) || fs.readFileSync(generated, "utf8") !== content) {
+          stale.push(path.relative(sourceRoot, generated));
+          if (!check) writeAtomically(generated, content);
+        }
+      }
       const entrypoint = fs.readFileSync(path.join(sourceRoot, skillId, "SKILL.md"), "utf8");
       if (entrypoint.includes("<!-- rainskills-runtime-gate:start -->")) throw new Error(`${skillId} source SKILL.md still embeds the complete Runtime Gate`);
       if (!entrypoint.includes("references/generated/runtime-gate.md")) throw new Error(`${skillId} source SKILL.md does not load its generated Runtime Gate`);

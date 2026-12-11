@@ -101,3 +101,9 @@ Safety policy:
 - send no Cookie, Authorization, Rainbond credential, or other ambient credential
 - enforce a 5-second connection timeout, 15-second total timeout, and 256 KiB response-body limit
 - if policy rejects the URL, do not send a request; retain the candidate URL and downgrade to `delivered-but-needs-manual-validation`
+
+## Verification scope and progress
+
+Carry the analysis requirements into acceptance: verify required same-host API paths, static resources, dependency startup and persistence evidence, not just the root page. A private-only app may be workload-ready without a publicly probeable endpoint; never expose it to satisfy the verifier. Report the verified internal scope and manual validation need with existing result states; do not invent a delivered claim.
+
+Progress represents new observed stages, never inferred success. If the host already published a stage for the same event/evidence, do not repeat it in prose. Report accepted, running, ready and access-verified separately; only required successful checks justify final delivery.

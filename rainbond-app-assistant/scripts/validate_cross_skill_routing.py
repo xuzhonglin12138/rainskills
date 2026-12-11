@@ -602,11 +602,13 @@ def validate_cross_skill_routing(repo_root: Path) -> list[str]:
                 f"{label} runtime gate lacks its generated-source marker",
                 failures,
             )
-            require(
-                "rainskills.single-runtime-contract.v1" in gate,
-                f"{label} runtime gate lacks its contract",
-                failures,
-            )
+            commands_path = gate_path.with_name("runtime-commands.md")
+            require("runtime-commands.md" in gate, f"{label} gate must link its command contract", failures)
+            require(commands_path.is_file(), f"{label} command contract is missing", failures)
+            if commands_path.is_file():
+                commands = commands_path.read_text(encoding="utf-8")
+                require("rainskills.single-runtime-contract.v1" in commands, f"{label} command schema is missing", failures)
+                require("rainskills-tools.js" in commands, f"{label} command launcher is missing", failures)
 
     deployment_workflow = open_dir / "references" / "deployment-workflow.md"
     failure_playbook = open_dir / "references" / "failure-mode-playbook.md"

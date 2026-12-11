@@ -27,6 +27,10 @@ async function smokeInstalledRuntime(home) {
   try {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     require("../rainbond-platform-installer/scripts/single-runtime.js").createSingleRuntimeStore({ home: probeHome }).write({ kind: "private", consoleOrigin: `http://127.0.0.1:${server.address().port}`, token: "smoke.payload.signature", allowInsecureHttp: true });
+    const manifestTarget = path.join(probeHome, ".rainbond/bin/rainskills-skill-manifest.json");
+    fs.mkdirSync(path.dirname(manifestTarget), { recursive: true, mode: 0o700 });
+    fs.copyFileSync(path.join(home, ".rainbond/bin/rainskills-skill-manifest.json"), manifestTarget);
+    fs.chmodSync(manifestTarget, 0o600);
     const bridge = path.join(home, ".rainbond/bin/rainskills-tools.js");
     const run = (args, input) => new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [bridge, ...args, "--input", "-", "--skill-id", "rainbond-app-assistant"], {
@@ -47,8 +51,9 @@ async function smokeInstalledRuntime(home) {
     const context = await run(["handoff", "create"], { producer: "rainbond-app-assistant", profile: "cli", observed_at: new Date().toISOString(), enterprise_id: "smoke", team_id: "smoke", team_name: "smoke", region_name: "smoke", app_id: null, app_name: "smoke", endpoint: "https://example.invalid", runtime_revision: "smoke", snapshot_revision: null, source_kind: "image", runtime_state: "topology_missing", next_phase: "init", invalidation_reason: null });
     const snapshot = await run(["snapshot", "app"], { scope: "app", requests: [{ name: "rainbond_get_smoke_status", arguments: {} }] });
     const poll = await run(["poll", "rainbond_get_smoke_status"], { arguments: {}, status_path: "status", terminal_values: ["Running", "Failed"], failure_values: ["Failed"], max_attempts: 1, interval_ms: 0, timeout_ms: 1000 });
-    if (context.schema !== "rainskills.handoff-context.v1" || snapshot.evidence?.[0]?.available !== true || poll.completed !== true) throw new Error("installed runtime smoke contract failed");
-    return { status: "ok", checked: ["handoff", "snapshot", "poll"] };
+    const watch = await run(["watch", "rainbond_get_smoke_status"], { schema: "rainskills.watch.v1.request", arguments: { event_id: "smoke-event" }, status_path: "status", terminal_values: ["Running", "Failed"], failure_values: ["Failed"], timeout_ms: 1000 });
+    if (context.schema !== "rainskills.handoff-context.v1" || snapshot.evidence?.[0]?.available !== true || poll.completed !== true || watch.completed !== true || !/^[a-f0-9]{64}$/.test(watch.receipt)) throw new Error("installed runtime smoke contract failed");
+    return { status: "ok", checked: ["handoff", "snapshot", "poll", "watch"] };
   } finally {
     for (const socket of sockets) socket.destroy();
     await new Promise((resolve) => server.close(resolve));

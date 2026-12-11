@@ -123,7 +123,7 @@ If local mapping and current platform evidence disagree:
 
 Apply `../SKILL.md` **Always-on Guardrail 7** exactly; it is the only proxy policy.
 
-- Bare or explicit Docker Hub references use the canonical `docker.1ms.run` mapping automatically unless the user explicitly opted out or supplied another proxy.
+- Bare or explicit public Docker Hub references may use the canonical `docker.1ms.run` mapping only with explicit user choice or evidence from the actual executor under Always-on Guardrail 7; do not infer remote reachability from the client. Private/authenticated sources never use a public proxy.
 - Other public registries use the original URL first. Ask for a proxy only after an observed pull failure.
 - Private registries and already-mirrored URLs pass through unchanged.
 - Never derive mappings such as `docker.1ms.run/quay.io/...`; proxy URLs are closed-list facts.

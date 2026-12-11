@@ -64,6 +64,7 @@ export function buildPairPlan({
 }
 
 function numericAt(record, pathParts) {
+  if (pathParts[0] === "document_reads" && record?.document_reads?.status !== "observed") return null;
   let value = record;
   for (const part of pathParts) value = value?.[part];
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -87,6 +88,12 @@ export function summarizePairs(records, plan) {
     ["total_tokens", ["usage", "total_tokens"]],
     ["process_exit_ms", ["timing", "process_exit_ms"]],
     ["turn_completed_ms", ["timing", "turn_completed_ms"]],
+    ["document_read_bytes", ["document_reads", "bytes"]],
+    ["document_read_count", ["document_reads", "total"]],
+    ["repeated_document_reads", ["document_reads", "repeated"]],
+    ["skill_switches", ["deployment_metrics", "skill_switches"]],
+    ["repeated_context_queries", ["deployment_metrics", "repeated_context_queries"]],
+    ["user_continuations", ["deployment_metrics", "user_continuations"]],
   ];
   const eligibility = (pair) => {
     if (!pair.base || !pair.candidate) return { eligible: false, reason: "incomplete_pair" };

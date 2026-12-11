@@ -1,0 +1,79 @@
+# generated-by: scripts/sync-shared-contracts.mjs
+# source-sha256: a8d3c8fc78076a7e4b1671a0821d80556de87649cbb812288d324fda38fdb172
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: rainskills.deployment-workflow.v1.request
+title: Confirmed component deployment and update workflow
+type: object
+additionalProperties: false
+required: [schema, action, scope, enterprise_id]
+properties:
+  schema: {const: rainskills.deployment-workflow.v1.request}
+  action: {enum: [create, update, reconcile]}
+  scope: {$ref: 'confirmed-batch.schema.yaml#/$defs/scope'}
+  enterprise_id: {type: string, minLength: 1, maxLength: 128}
+  kind: {enum: [image, source, package]}
+  create:
+    type: object
+    required: [service_cname]
+    description: Exact create-tool arguments. Inherit scope; is_deploy is false. Credentials and arguments are not persisted in checkpoints.
+  configure:
+    type: array
+    maxItems: 32
+    items: {type: object, required: [key, tool, arguments]}
+    description: Existing recipe allowlist only, without service_id. create/storage/change/deploy keys are reserved.
+  stateful: {type: boolean}
+  storage: {type: object, required: [volume_name, volume_type, volume_path]}
+  service_id: {type: string, minLength: 1, maxLength: 128}
+  changes:
+    type: object
+    minProperties: 1
+    description: image requires image; source requires exact git_url and code_version with optional subdirectories/server_type/version_type; package requires completed event_id. expected_current_event_id is checked locally against fresh package source and sent to the server for its atomic concurrency check.
+  build_info:
+    type: object
+    additionalProperties: false
+    properties:
+      repo_url: {type: string}
+      branch: {type: string}
+    anyOf:
+      - maxProperties: 0
+      - required: [repo_url, branch]
+    description: Optional source build override; both values must exactly equal the confirmed git_url/code_version. Partial overrides, image and build_env_dict are rejected. Configure build env through its separate supported tool.
+  observe:
+    type: boolean
+    default: false
+    description: Read-only bounded watch of the returned build event; completion is operation state, never final delivery. May change on resume without changing the mutation plan.
+  receipt:
+    type: string
+    pattern: '^[a-f0-9]{64}$'
+    description: Exact previous workflow result receipt, not a path. Requires same mutation plan and identity. Unknown writes cannot be replayed.
+allOf:
+  - if: {properties: {action: {const: create}}}
+    then:
+      required: [kind, create]
+      not: {anyOf: [{required: [service_id]}, {required: [changes]}]}
+  - if: {properties: {action: {const: update}}}
+    then:
+      required: [kind, service_id, changes]
+      not: {anyOf: [{required: [create]}, {required: [configure]}, {required: [stateful]}, {required: [storage]}]}
+  - if: {properties: {action: {const: reconcile}}}
+    then:
+      required: [receipt]
+      description: Only schema/action/scope/enterprise_id/receipt allowed. Fresh matching terminal event or known request rejection and a new confirmation are required to release the local fence. Does not mutate platform resources.
+$defs:
+  result:
+    type: object
+    required: [schema, receipt, status, delivery_verified]
+    properties:
+      schema: {const: rainskills.deployment-workflow.v1.result}
+      receipt: {type: [string, 'null'], pattern: '^[a-f0-9]{64}$', description: Null for a verified preflight no-op that created no execution checkpoint.}
+      status: {enum: [accepted, pending, partial, unknown, succeeded, reconciled, unchanged]}
+      service_id: {type: [string, 'null']}
+      event_id:
+        type: [string, 'null']
+        description: Only the final deploy/build/replacement event. operate_app event_ids must have exactly one entry matching the verified service_id; earlier creation/config events never prove deployment completion.
+      operation_finished: {type: boolean}
+      delivery_verified: {const: false}
+      next_action: {type: string}
+      blocker: {type: [object, 'null']}
+      steps: {type: array}
+      observation: {type: object}

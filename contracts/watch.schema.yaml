@@ -1,0 +1,71 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: rainskills.watch.v1.request
+title: Protected read-only event observation
+additionalProperties: false
+type: object
+required: [schema, arguments, status_path, terminal_values, failure_values]
+properties:
+  schema: {const: rainskills.watch.v1.request}
+  arguments:
+    type: object
+    description: Exact live read-tool arguments; validated against the live catalog before dispatch. At least one verified target is required. Prefer event_id with service_id for build tracking. Credentials are never persisted. For rainbond_wait_for_build_completion only, timeout is an upper bound in seconds; each dispatch is clamped to leave 5000 ms transport grace within the HTTP and remaining observation deadline. Other tools keep their original timeout semantics.
+    anyOf:
+      - required: [event_id]
+      - required: [service_id]
+      - required: [instance_id]
+      - required: [job_id]
+    properties:
+      event_id: {type: string, minLength: 1}
+      service_id: {type: string, minLength: 1}
+      instance_id: {type: string, minLength: 1}
+      job_id: {type: string, minLength: 1}
+  status_path: {type: string, pattern: '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){0,3}$'}
+  terminal_values:
+    type: array
+    minItems: 1
+    maxItems: 32
+    uniqueItems: true
+    items: {type: string, minLength: 1, maxLength: 80}
+  failure_values:
+    type: array
+    maxItems: 32
+    uniqueItems: true
+    description: Must be a subset of terminal_values; failure never reports completed.
+    items: {type: string, minLength: 1, maxLength: 80}
+  retryable_values:
+    type: array
+    maxItems: 32
+    uniqueItems: true
+    description: Subset of failure_values; advisory recovery classification only. Does not retry any operation.
+    items: {type: string, minLength: 1, maxLength: 80}
+  interval_ms: {type: integer, minimum: 1000, maximum: 30000, default: 5000}
+  timeout_ms: {type: integer, minimum: 1, maximum: 900000, default: 600000}
+  max_attempts: {type: integer, minimum: 1, maximum: 180, default: 120}
+  receipt:
+    type: string
+    pattern: '^[a-f0-9]{64}$'
+    description: Opaque result receipt, not a path. Resume requires identical input, credential identity, source/package binding and scope. Wall-time includes downtime; attempts reserved before dispatch cannot be refunded. Authorization, rate-limit, conflict and platform refusals remain latched and cannot be resumed by replaying the receipt.
+$defs:
+  result:
+    type: object
+    required: [schema, receipt, completed, final_state, observed_at, transitions, attempts, elapsed_ms, remaining_ms, blocker, remote_cancelled, verification_scope]
+    properties:
+      schema: {const: rainskills.watch.v1.result}
+      receipt: {type: string, pattern: '^[a-f0-9]{64}$'}
+      completed: {type: boolean}
+      checkpoint_reused: {type: boolean}
+      final_state: {type: [string, 'null']}
+      observed_at: {type: [string, 'null']}
+      transitions: {type: array, maxItems: 180}
+      attempts: {type: integer, minimum: 0, maximum: 180}
+      unchanged_omitted: {type: integer, minimum: 0}
+      elapsed_ms: {type: number, minimum: 0}
+      remaining_ms: {type: number, minimum: 0}
+      blocker:
+        type: [string, 'null']
+        description: insufficient-observation-budget means the remaining deadline cannot fit a known server wait of at least one second plus transport grace; no impossible read is dispatched.
+      retryable:
+        type: boolean
+        description: Advisory only. Authorization, conflict, rate-limit and platform refusals are non-retryable, persisted stops; receipt replay never retries them.
+      remote_cancelled: {const: false}
+      verification_scope: {enum: [operation_state_only, historical_operation_state]}

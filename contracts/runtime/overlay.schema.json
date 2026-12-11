@@ -54,7 +54,11 @@
           "call",
           "call_confirm",
           "batch",
-          "recipe"
+          "recipe",
+          "watch",
+          "handoff_inspect",
+          "handoff_code",
+          "workflow"
         ]
       }
     },
@@ -115,7 +119,11 @@
           "call",
           "call_confirm",
           "batch",
-          "recipe"
+          "recipe",
+          "watch",
+          "handoff_inspect",
+          "handoff_code",
+          "workflow"
         ]
       }
     }

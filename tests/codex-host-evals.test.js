@@ -266,3 +266,166 @@ test("AB/BA summary excludes mismatched outcomes from performance effects", asyn
   assert.equal(summary.invalid_outcome_pairs, 1);
   assert.equal(summary.primary.input_tokens.observed_pairs, 0);
 });
+
+
+test("document metrics count successful reads including SKILL but ignore mentions and failed reads", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "rainskills-all-reads-"));
+  const folder = path.join(workspace, ".codex/skills/demo");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "SKILL.md"), "# Demo\n");
+  const command = "cat .codex/skills/demo/SKILL.md";
+  const timedEvents = [
+    { received_ms: 1, event: { type: "item.completed", item: { type: "agent_message", text: "Maybe read references/never.md or other/SKILL.md" } } },
+    { received_ms: 2, event: { type: "item.completed", item: { id: "failed", type: "command_execution", command, exit_code: 1 } } },
+    { received_ms: 3, event: { type: "item.completed", item: { id: "ok", type: "command_execution", command, exit_code: 0 } } },
+  ];
+  try {
+    const value = normalizeCodexRun({ timedEvents, processExitMs: 4, exitCode: 0, workspace });
+    assert.equal(value.document_reads.total, 1);
+    assert.equal(value.document_reads.bytes, 7);
+    assert.deepEqual(value.skills_opened, [".codex/skills/demo/SKILL.md"]);
+    assert.deepEqual(value.references_opened, []);
+    assert.equal(value.deployment_metrics.user_continuations, "unavailable");
+    assert.equal(value.deployment_metrics.backend_requests, "unavailable");
+  } finally { fs.rmSync(workspace, { recursive: true, force: true }); }
+});
+
+test("interaction telemetry counts actual user and skill events without guessing from assistant text", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const event = (id, item) => ({ received_ms: id, event: { type: "item.completed", item: { id: String(id), ...item } } });
+  const timedEvents = [
+    event(1, { type: "user_message", text: "部署项目" }),
+    event(2, { type: "user_message", text: "继续" }),
+    event(3, { type: "agent_message", text: "请继续不是新的用户消息" }),
+    event(4, { type: "mcp_tool_call", tool: "select_skill_rainbond-app-assistant", arguments: {}, is_error: false }),
+    event(5, { type: "mcp_tool_call", tool: "select_skill_rainbond-delivery-verifier", arguments: {}, is_error: false }),
+    event(6, { type: "command_execution", command: "node /x/rainskills-tools.js watch rainbond_get_component_events --input - --skill-id rainbond-app-assistant", exit_code: 0 }),
+  ];
+  const value = normalizeCodexRun({ timedEvents, processExitMs: 7, exitCode: 0 });
+  assert.equal(value.deployment_metrics.user_continuations, 1);
+  assert.equal(value.deployment_metrics.skill_switches, 1);
+  assert.equal(value.deployment_metrics.watch_invocations, 1);
+});
+
+test("read metrics reject echoed commands, masked pipeline failures and symlink escapes", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "rainskills-metric-path-"));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "rainskills-metric-outside-"));
+  const file = path.join(workspace, "demo/references/out.md");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(path.join(outside, "out.md"), "private text\n");
+  fs.symlinkSync(path.join(outside, "out.md"), file);
+  const commands = [
+    "echo \"sed -n '1,2p' demo/references/not-read.md\"",
+    "cat demo/references/not-read.md | true",
+    "cat demo/references/out.md",
+  ];
+  try {
+    const value = normalizeCodexRun({ timedEvents: commands.map((command, id) => ({ received_ms: id, event: { type: "item.completed", item: { id: String(id), type: "command_execution", command, exit_code: 0 } } })), processExitMs: 4, exitCode: 0, workspace });
+    assert.equal(value.document_reads.total, 1);
+    assert.equal(value.document_reads.bytes, null);
+    assert.equal(value.document_reads.known_bytes, 0);
+    assert.equal(value.document_reads.unresolved, 1);
+  } finally { fs.rmSync(workspace, { recursive: true, force: true }); fs.rmSync(outside, { recursive: true, force: true }); }
+});
+
+test("missing or unsupported read telemetry stays unavailable instead of measured zero", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const streams = [
+    [],
+    [{ received_ms: 1, event: { type: "item.completed", item: { type: "agent_message", text: "SKILL was injected" } } }],
+    [{ received_ms: 1, event: { type: "item.completed", item: { type: "mcp_tool_call", tool: "read_file", result: { content: "# skill" } } } }],
+    [{ received_ms: 1, event: { type: "item.completed", item: { type: "command_execution", command: "cat .codex/skills/demo/SKILL.md", exit_code: 1 } } }],
+  ];
+  for (const timedEvents of streams) {
+    const value = normalizeCodexRun({ timedEvents, processExitMs: 2, exitCode: 0 });
+    assert.equal(value.document_reads.status, "unavailable");
+    for (const metric of ["total", "repeated", "bytes"]) assert.equal(value.document_reads[metric], null);
+  }
+});
+
+test("successful quoted document paths are measured and unresolved reads exclude comparisons", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "rainskills-quoted-reads-"));
+  const file = path.join(workspace, ".codex/skills/demo space/SKILL.md");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, "# skill\n");
+  const completed = (id, command) => ({ received_ms: id, event: { type: "item.completed", item: { id: String(id), type: "command_execution", command, exit_code: 0 } } });
+  try {
+    const success = normalizeCodexRun({ timedEvents: [completed(1, 'cat ".codex/skills/demo space/SKILL.md"')], workspace, processExitMs: 2, exitCode: 0 });
+    assert.equal(success.document_reads.status, "observed");
+    assert.equal(success.document_reads.bytes, 8);
+    const partial = normalizeCodexRun({ timedEvents: [completed(1, 'cat ".codex/skills/demo space/SKILL.md"'), completed(2, "cat .codex/skills/missing/SKILL.md")], workspace, processExitMs: 3, exitCode: 0 });
+    assert.equal(partial.document_reads.status, "partially_observed");
+    assert.equal(partial.document_reads.bytes, null);
+    assert.equal(partial.document_reads.known_bytes, 8);
+  } finally { fs.rmSync(workspace, { recursive: true, force: true }); }
+});
+
+test("operation metrics recognize direct CLI invocations and distinguish failed or unknown outcomes", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const watch = '"/usr/local/bin/node" "/path with spaces/rainskills-tools.js" watch rainbond_get_instance --input - --skill-id rainbond-ai-assistant';
+  const normalize = (command, exitCode) => normalizeCodexRun({ timedEvents: [{ received_ms: 1, event: { type: "item.completed", item: { id: "cmd", type: "command_execution", command, ...(exitCode === undefined ? {} : { exit_code: exitCode }) } } }], processExitMs: 2, exitCode: 0 });
+  const success = normalize(watch, 0).deployment_metrics;
+  assert.equal(success.watch_attempts, 1);
+  assert.equal(success.watch_completed, 1);
+  assert.equal(success.watch_invocations, 1);
+  assert.equal(success.watch_failures, 0);
+  const failed = normalize(watch, 1).deployment_metrics;
+  assert.equal(failed.watch_attempts, 1);
+  assert.equal(failed.watch_invocations, 0);
+  assert.equal(failed.watch_failures, 1);
+  assert.equal(normalize(watch, undefined).deployment_metrics.watch_invocations, "unavailable");
+  for (const command of [
+    `echo '${watch}'`, `printf '%s' '${watch}'`, `${watch} | true`, `true && ${watch}`,
+    `false; ${watch}`, `sh -c '${watch}'`, `node /x/rainskills-tools.js update --input -`,
+  ]) assert.equal(normalize(command, 0).deployment_metrics.watch_invocations, "unavailable", command);
+  const workflow = 'node "/path with spaces/rainskills.js" tools workflow --input - --skill-id rainbond-app-assistant';
+  const event = { type: "command_execution", id: "workflow", command: workflow };
+  const value = normalizeCodexRun({ timedEvents: [{ received_ms: 1, event: { type: "item.started", item: event } }, { received_ms: 2, event: { type: "item.completed", item: { ...event, exit_code: 0 } } }], processExitMs: 3, exitCode: 0 });
+  assert.equal(value.tool_calls_by_operation.rainskills_workflow, 1);
+});
+
+test("failed context calls and unknown stdin do not become successful duplicate queries", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const command = "node /x/rainskills-tools.js context resolve --input - --skill-id rainbond-app-assistant";
+  const item = (id, exit_code, stdin) => ({ received_ms: id, event: { type: "item.completed", item: { id: String(id), type: "command_execution", command, exit_code, ...(stdin === undefined ? {} : { stdin }) } } });
+  const value = normalizeCodexRun({ timedEvents: [item(1, 1), item(2, 0, '{"required":["enterprise","workspace"]}'), item(3, 0, '{"required":["enterprise","workspace"]}')], processExitMs: 4, exitCode: 0 });
+  assert.equal(value.deployment_metrics.context_query_attempts, 3);
+  assert.equal(value.deployment_metrics.context_queries, 2);
+  assert.equal(value.deployment_metrics.repeated_context_queries, 1);
+  const unknown = normalizeCodexRun({ timedEvents: [item(1, 0), item(2, 0)], processExitMs: 3, exitCode: 0 });
+  assert.equal(unknown.deployment_metrics.context_queries, 2);
+  assert.equal(unknown.deployment_metrics.repeated_context_queries, "unavailable");
+});
+
+test("AB/BA excludes absent and partial document telemetry even if stale numeric values exist", async () => {
+  const { summarizePairs } = await import("../scripts/run-codex-host-abba.mjs");
+  const plan = [{ scenario_id: "deploy-current-project", pair_index: 1, order: "AB", primary: true }];
+  const common = { scenario_id: "deploy-current-project", pair_index: 1, result: "success", outcome_signature: "same", environment: { cleanup_result: "success" } };
+  for (const status of ["unavailable", "partially_observed"]) {
+    const report = summarizePairs([
+      { ...common, run_role: "base", document_reads: { status: "observed", bytes: 100, total: 2 } },
+      { ...common, run_role: "candidate", document_reads: { status, bytes: 0, total: 0 } },
+    ], plan);
+    assert.equal(report.primary.document_read_bytes.observed_pairs, 0);
+    assert.equal(report.primary.document_read_bytes.pairwise_relative_change_median, "unavailable");
+    assert.equal(report.primary.document_read_count.observed_pairs, 0);
+  }
+});
+
+test("started watches are attempts and completion records do not double-count them", async () => {
+  const { normalizeCodexRun } = await import("../scripts/run-codex-host-evals.mjs");
+  const item = { id: "watch", type: "command_execution", command: "node /x/rainskills-tools.js watch rainbond_get_instance --input - --skill-id rainbond-ai-assistant" };
+  const started = { received_ms: 1, event: { type: "item.started", item } };
+  const pending = normalizeCodexRun({ timedEvents: [started], processExitMs: 2, exitCode: 0 }).deployment_metrics;
+  assert.equal(pending.watch_attempts, 1);
+  assert.equal(pending.watch_completed, 0);
+  assert.equal(pending.watch_invocations, "unavailable");
+  const completed = { received_ms: 3, event: { type: "item.completed", item: { ...item, exit_code: 0 } } };
+  const finished = normalizeCodexRun({ timedEvents: [started, completed, completed], processExitMs: 4, exitCode: 0 }).deployment_metrics;
+  assert.equal(finished.watch_attempts, 1);
+  assert.equal(finished.watch_completed, 1);
+  assert.equal(finished.watch_invocations, 1);
+});

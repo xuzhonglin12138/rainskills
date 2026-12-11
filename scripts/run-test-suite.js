@@ -28,6 +28,7 @@ const TEST_SCRIPTS = Object.freeze([
   "test:auto-update",
   "test:launcher",
   "test:api-bridge",
+  "test:deployment-workflow",
   "test:console-contract",
   "test:ai-engine",
   "test:skill-profile",

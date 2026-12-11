@@ -68,6 +68,8 @@ export function unavailableScenario({ scenarioId, reason, runRole = "baseline" }
     poll_calls: 0,
     skills_opened: [],
     references_opened: [],
+    document_reads: { status: "unavailable", total: null, repeated: null, bytes: null, unique_paths: [], unresolved: null },
+    deployment_metrics: deploymentMetrics([]),
     reference_reads: {
       status: "unavailable",
       measurement_basis: "completed direct sed/cat reads of references or modules",
@@ -100,18 +102,78 @@ function normalizedObservedPath(value) {
   return value.replace(/^\.\//, "");
 }
 
-function referenceReadOperations(command) {
-  const operations = [];
-  const documentPath = String.raw`([^\s;&|"']+\/(?:references|modules)\/[^\s;&|"']+\.md)`;
-  const sed = new RegExp(String.raw`sed\s+-n\s+['"](\d+),(\d+)p['"]\s+${documentPath}`, "g");
-  for (const match of String(command).matchAll(sed)) {
-    operations.push({ path: normalizedObservedPath(match[3]), start: Number(match[1]), end: Number(match[2]) });
+// Parse a conservative literal argv, never evaluate shell text. Compound
+// commands, redirection, substitutions and wrappers need their own telemetry.
+function directArgv(command) {
+  if (typeof command !== "string" || !command.trim()) return null;
+  const tokens = [];
+  let token = "";
+  let quoted = null;
+  let started = false;
+  for (let index = 0; index < command.length; index += 1) {
+    const char = command[index];
+    if (quoted === "'") {
+      if (char === "'") quoted = null;
+      else token += char;
+      continue;
+    }
+    if (quoted === '"') {
+      if (char === '"') { quoted = null; continue; }
+      if (char === "$" || char === "`" || char === "\n" || char === "\r") return null;
+      if (char === "\\" && ['"', "\\"].includes(command[index + 1])) token += command[++index];
+      else token += char;
+      continue;
+    }
+    if (/[;&|<>()$`#\n\r]/.test(char)) return null;
+    if (/\s/.test(char)) {
+      if (started) { tokens.push(token); token = ""; started = false; }
+    } else if (char === "'" || char === '"') {
+      quoted = char;
+      started = true;
+    } else if (char === "\\") {
+      if (index + 1 >= command.length || /[\n\r]/.test(command[index + 1])) return null;
+      token += command[++index];
+      started = true;
+    } else { token += char; started = true; }
   }
-  const cat = new RegExp(String.raw`(?:^|[;&|]\s*)cat\s+${documentPath}`, "g");
-  for (const match of String(command).matchAll(cat)) {
-    operations.push({ path: normalizedObservedPath(match[1]), start: null, end: null });
+  if (quoted) return null;
+  if (started) tokens.push(token);
+  return tokens.length ? tokens : null;
+}
+
+function executableName(value) {
+  return String(value || "").replace(/\\/g, "/").split("/").at(-1);
+}
+
+function referenceReadOperations(command, includeEntrypoints = false) {
+  const argv = directArgv(command);
+  if (!argv) return [];
+  let file;
+  let start = null;
+  let end = null;
+  if (executableName(argv[0]) === "cat" && argv.length === 2) file = argv[1];
+  else if (executableName(argv[0]) === "cat" && argv.length === 3 && argv[1] === "--") file = argv[2];
+  else if (executableName(argv[0]) === "sed" && argv.length === 4 && argv[1] === "-n") {
+    const range = argv[2].match(/^([1-9]\d*)(?:,([1-9]\d*))?p$/);
+    if (!range) return [];
+    start = Number(range[1]);
+    end = Number(range[2] || range[1]);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end < start) return [];
+    file = argv[3];
   }
-  return operations;
+  if (!file || !file.endsWith(".md")) return [];
+  if (!/(?:^|\/)(?:references|modules)\//.test(file)
+    && !(includeEntrypoints && executableName(file) === "SKILL.md")) return [];
+  return [{ path: normalizedObservedPath(file), start, end }];
+}
+
+function executionOutcome(item) {
+  if (item.type === "command_execution" && Number.isInteger(item.exit_code)) return item.exit_code === 0 ? "succeeded" : "failed";
+  if (item.status === "failed" || item.is_error === true || item.isError === true
+    || item.result?.isError === true || item.result?.is_error === true || item.error) return "failed";
+  if (item.status === "completed" || item.is_error === false || item.isError === false
+    || item.result?.isError === false || item.result?.is_error === false) return "succeeded";
+  return "unknown";
 }
 
 function selectedFileBytes(workspace, operation) {
@@ -119,18 +181,30 @@ function selectedFileBytes(workspace, operation) {
   const absolute = path.resolve(workspace, operation.path);
   const relative = path.relative(workspace, absolute);
   if (relative.startsWith("..") || path.isAbsolute(relative)) return null;
-  const stat = fs.statSync(absolute, { throwIfNoEntry: false });
-  if (!stat?.isFile()) return null;
-  const content = fs.readFileSync(absolute);
-  if (operation.start === null) return content.length;
-  const lines = content.toString("utf8").match(/[^\n]*\n|[^\n]+$/g) || [];
-  return Buffer.byteLength(lines.slice(operation.start - 1, operation.end).join(""));
+  try {
+    const stat = fs.statSync(absolute, { throwIfNoEntry: false });
+    if (stat) {
+      const realRelative = path.relative(fs.realpathSync(workspace), fs.realpathSync(absolute));
+      if (realRelative.startsWith("..") || path.isAbsolute(realRelative)) return null;
+    }
+    if (!stat?.isFile()) return null;
+    const content = fs.readFileSync(absolute);
+    if (operation.start === null) return content.length;
+    const lines = content.toString("utf8").match(/[^\n]*\n|[^\n]+$/g) || [];
+    return Buffer.byteLength(lines.slice(operation.start - 1, operation.end).join(""));
+  } catch { return null; }
 }
 
-function observedReferenceReads(timedEvents, workspace) {
+function observedReferenceReads(timedEvents, workspace, includeEntrypoints = false) {
+  const completedIds = new Set();
   const operations = timedEvents.flatMap(({ event }) => {
-    if (event.type !== "item.completed" || event.item?.type !== "command_execution") return [];
-    return referenceReadOperations(event.item.command || "");
+    if (event.type !== "item.completed" || event.item?.type !== "command_execution"
+      || (event.item.exit_code !== undefined && event.item.exit_code !== 0)
+      || event.item.status === "failed"
+      || (includeEntrypoints && executionOutcome(event.item) !== "succeeded")) return [];
+    if (event.item.id && completedIds.has(event.item.id)) return [];
+    if (event.item.id) completedIds.add(event.item.id);
+    return referenceReadOperations(event.item.command || "", includeEntrypoints);
   });
   let unresolved = 0;
   let bytes = 0;
@@ -140,20 +214,42 @@ function observedReferenceReads(timedEvents, workspace) {
     else bytes += selectedBytes;
   }
   const uniquePaths = [...new Set(operations.map((operation) => operation.path))].sort();
+  if (includeEntrypoints && operations.length === 0) return {
+    status: "unavailable", measurement_basis: "no successful supported direct document-read telemetry",
+    total: null, repeated: null, bytes: null, known_bytes: null, unique_paths: [], unresolved: null,
+  };
   return {
     status: unresolved === 0 ? "observed" : "partially_observed",
-    measurement_basis: "completed direct sed/cat reads of references or modules",
+    measurement_basis: includeEntrypoints
+      ? "successful direct sed/cat reads of SKILL.md, references or modules; excludes injected and unobservable reads"
+      : "completed direct sed/cat reads of references or modules",
     total: operations.length,
     repeated: operations.length - uniquePaths.length,
-    bytes,
+    bytes: includeEntrypoints && unresolved > 0 ? null : bytes,
+    ...(includeEntrypoints ? { known_bytes: bytes } : {}),
     unique_paths: uniquePaths,
     unresolved,
   };
 }
 
+const CLI_OPERATIONS = new Set([
+  "list", "describe", "read", "query", "snapshot", "poll", "watch", "call",
+  "handoff", "context", "status", "batch", "recipe", "workflow", "delivery",
+]);
+
+function cliInvocation(command) {
+  const argv = directArgv(command);
+  if (!argv || !["node", "node.exe"].includes(executableName(argv[0]))) return null;
+  const script = executableName(argv[1]);
+  const offset = script === "rainskills-tools.js" ? 2
+    : script === "rainskills.js" && argv[2] === "tools" ? 3 : null;
+  if (offset === null || !CLI_OPERATIONS.has(argv[offset])) return null;
+  return { operation: argv[offset], args: argv.slice(offset + 1) };
+}
+
 function commandOperation(command) {
-  const match = String(command).match(/(?:rainskills-tools\.js\s+|rainskills\.js\s+tools\s+)(read|snapshot|poll|call|handoff|context|status|batch|recipe)\b/);
-  return match ? `rainskills_${match[1]}` : "command_other";
+  const invocation = cliInvocation(command);
+  return invocation ? `rainskills_${invocation.operation}` : "command_other";
 }
 
 function isToolItem(event) {
@@ -177,19 +273,104 @@ function intervalUnion(intervals) {
   return total + end - start;
 }
 
-function observedPaths(timedEvents) {
-  const skillPaths = new Set();
-  const referencePaths = new Set();
-  for (const { event } of timedEvents) {
-    const text = JSON.stringify(event);
-    for (const match of text.matchAll(/(?:[A-Za-z0-9._/-]+\/)?SKILL\.md/g)) skillPaths.add(match[0]);
-    for (const match of text.matchAll(/[A-Za-z0-9._/-]+\/references\/[A-Za-z0-9._/-]+\.md/g)) {
-      referencePaths.add(match[0]);
+function contextInputFingerprint(item, invocation) {
+  if (!invocation) {
+    const args = item.arguments;
+    return args && typeof args === "object" ? sha256(canonicalJson(args)) : null;
+  }
+  // A repeated command reading stdin can target different scopes. Only an
+  // explicitly observed stdin object can establish a comparable request.
+  const inputIndex = invocation.args.indexOf("--input");
+  if (inputIndex < 0 || invocation.args[inputIndex + 1] !== "-") return null;
+  try {
+    const input = typeof item.stdin === "string" ? JSON.parse(item.stdin) : item.stdin;
+    return input && typeof input === "object" ? sha256(canonicalJson(input)) : null;
+  } catch { return null; }
+}
+
+function deploymentMetrics(timedEvents) {
+  let userEvents = 0;
+  let continuations = 0;
+  let previousSkill = null;
+  let skillSwitches = 0;
+  let skillEvents = 0;
+  let unknownSelection = false;
+  let backendEvents = 0;
+  const operations = new Map();
+  const completedItems = new Set();
+  for (const [index, { event }] of timedEvents.entries()) {
+    if (event.type === "rainskills.backend_request") backendEvents += 1;
+    if (!["item.started", "item.completed"].includes(event.type) || !event.item) continue;
+    const item = event.item;
+    const complete = event.type === "item.completed";
+    // Without an id, started/completed records cannot be correlated safely.
+    if (!complete && !item.id) continue;
+    const id = item.id || `completed:${index}`;
+    if (completedItems.has(id)) continue;
+    if (complete) completedItems.add(id);
+    const invocation = item.type === "command_execution" ? cliInvocation(item.command) : null;
+    const tool = String(item.tool || item.name || "");
+    const directContextTool = item.type === "mcp_tool_call" && /^rainbond_query_(teams|regions)$/.test(tool);
+    const contextInvocation = invocation && ((invocation.operation === "context" && invocation.args[0] === "resolve")
+      || (["read", "query"].includes(invocation.operation) && /^rainbond_query_(teams|regions)$/.test(invocation.args[0])));
+    const kind = invocation?.operation === "watch" ? "watch" : contextInvocation || directContextTool ? "context" : null;
+    if (kind) operations.set(id, {
+      kind, completed: complete, outcome: complete ? executionOutcome(item) : "unknown",
+      // Endpoint/tool name belongs to the key too; never retain stdin plaintext.
+      key: complete ? contextInputFingerprint(item, invocation) : null,
+      target: invocation ? `${invocation.operation}:${invocation.args[0] || ""}` : tool,
+    });
+    if (!complete) continue;
+    if (item.type === "user_message") {
+      userEvents += 1;
+      if (/^(?:继续|继续检查|继续查看|继续部署|continue|resume)[.!。！\s]*$/i.test(String(item.text || "").trim())) continuations += 1;
+    }
+    const args = item.arguments && typeof item.arguments === "object" ? item.arguments : null;
+    const selected = tool.startsWith("select_skill_") ? tool.slice("select_skill_".length)
+      : tool === "skill" ? args?.name || args?.skill_id : null;
+    if (typeof selected === "string" && /^[a-z][a-z0-9-]+$/.test(selected)) {
+      skillEvents += 1;
+      const outcome = executionOutcome(item);
+      if (outcome === "unknown") { unknownSelection = true; previousSkill = null; }
+      if (outcome === "succeeded") {
+        if (previousSkill !== null && previousSkill !== selected) skillSwitches += 1;
+        previousSkill = selected;
+      }
     }
   }
+  const summarize = (kind) => {
+    const records = [...operations.values()].filter((entry) => entry.kind === kind);
+    if (!records.length) return { attempts: unavailableValue(), completed: unavailableValue(), succeeded: unavailableValue(), failed: unavailableValue(), records };
+    const unknown = records.some((entry) => entry.outcome === "unknown");
+    return {
+      attempts: records.length,
+      completed: records.filter((entry) => entry.completed).length,
+      succeeded: unknown ? unavailableValue() : records.filter((entry) => entry.outcome === "succeeded").length,
+      failed: unknown ? unavailableValue() : records.filter((entry) => entry.outcome === "failed").length,
+      records,
+    };
+  };
+  const watches = summarize("watch");
+  const contexts = summarize("context");
+  const successfulContexts = contexts.records.filter((entry) => entry.outcome === "succeeded");
+  let duplicates = unavailableValue();
+  if (typeof contexts.succeeded === "number" && successfulContexts.every((entry) => entry.key !== null)) {
+    duplicates = successfulContexts.length - new Set(successfulContexts.map((entry) => `${entry.target}:${entry.key}`)).size;
+  }
   return {
-    skills: [...skillPaths].sort(),
-    references: [...referencePaths].sort(),
+    measurement_basis: "literal direct command attempts and explicit completed tool outcomes; success requires exit 0 or an explicit success status; absent/unknown observations are unavailable",
+    user_continuations: userEvents ? continuations : unavailableValue(),
+    skill_switches: skillEvents && !unknownSelection ? skillSwitches : unavailableValue(),
+    context_query_attempts: contexts.attempts,
+    context_query_completed: contexts.completed,
+    context_query_failures: contexts.failed,
+    context_queries: contexts.succeeded,
+    repeated_context_queries: duplicates,
+    watch_attempts: watches.attempts,
+    watch_completed: watches.completed,
+    watch_failures: watches.failed,
+    watch_invocations: watches.succeeded,
+    backend_requests: backendEvents || unavailableValue(),
   };
 }
 
@@ -237,7 +418,8 @@ export function normalizeCodexRun({ timedEvents, processExitMs, exitCode, timedO
       toolCallsByOperation[operation] = (toolCallsByOperation[operation] || 0) + 1;
       if (firstTool === null) firstTool = receivedMs;
       toolStarts.set(event.item.id, receivedMs);
-      if (/poll|write_stdin/i.test(JSON.stringify(event.item))) pollCalls += 1;
+      if ((event.item.type === "command_execution" && /^(rainskills_poll|rainskills_watch)$/.test(operation))
+        || /^(?:write_stdin|poll)$/.test(String(event.item.tool || event.item.name || ""))) pollCalls += 1;
     }
     if (event.type === "item.completed" && isToolItem(event)) {
       const start = toolStarts.get(event.item.id);
@@ -284,9 +466,12 @@ export function normalizeCodexRun({ timedEvents, processExitMs, exitCode, timedO
       };
     }
   }
-  const paths = observedPaths(timedEvents);
   const referenceReads = observedReferenceReads(timedEvents, workspace);
-  paths.references = referenceReads.unique_paths;
+  const documentReads = observedReferenceReads(timedEvents, workspace, true);
+  const paths = {
+    skills: documentReads.unique_paths.filter((file) => file.endsWith("/SKILL.md") || file === "SKILL.md"),
+    references: referenceReads.unique_paths,
+  };
   const finalMessage = agentMessages.at(-1)?.text || "";
   const progressMessages = agentMessages.slice(0, -1);
   const result = timedOut
@@ -319,6 +504,8 @@ export function normalizeCodexRun({ timedEvents, processExitMs, exitCode, timedO
     skills_opened: paths.skills,
     references_opened: paths.references,
     reference_reads: referenceReads,
+    document_reads: documentReads,
+    deployment_metrics: deploymentMetrics(timedEvents),
     messages: {
       final_answer_chars: characterCount(finalMessage),
       visible_progress_chars: progressMessages.reduce((sum, message) => sum + characterCount(message.text), 0),
@@ -701,6 +888,8 @@ async function executeCodex({ root, scenario, effectCase, options, repetition })
     run_role: options.runRole,
     environment: {
       active_skill_bundle_digest: bundle.digest,
+      profile: "cli",
+      source_revision: gitState(root).sha,
       prompt_sha256: sha256(prompt),
       fixture_sha256: sha256(canonicalJson(fixture)),
       session_mode: "fresh_session",
@@ -962,6 +1151,8 @@ async function main() {
       host_toolset_digest: unavailableValue(),
       rainbond_catalog_digest: unavailableValue(),
       skill_manifest_digest: skillManifestDigest,
+      profile: "cli",
+      source_revision: git.sha,
       rainskills_package_version: packageVersion,
       rainskills_cli_version: packageVersion,
       rainskills_protocol_version: "rainskills.single-runtime-contract.v1",

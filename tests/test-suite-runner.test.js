@@ -43,3 +43,33 @@ test("test suite runner stops after the first failed child", () => {
   assert.equal(status, 7);
   assert.equal(calls, 2);
 });
+
+test("npm test schedules the new deployment regression files exactly once", () => {
+  const scripts = require("../package.json").scripts;
+  assert.equal(scripts.test, "node scripts/run-test-suite.js");
+  const scheduled = [];
+  assert.equal(runTestSuite({
+    spawnImpl(_command, args) {
+      const script = scripts[args[1]];
+      assert.equal(typeof script, "string", `missing npm script ${args[1]}`);
+      scheduled.push(script);
+      return { status: 0 };
+    },
+  }), 0);
+  const coverage = {
+    "test:runtime-contract-generation": ["tests/runtime-contract-layers.test.js", "tests/command-schema-discovery.test.js"],
+    "test:handoff-context": ["tests/runtime-handoff-extensions.test.js"],
+    "test:protected-poll": ["tests/protected-watch.test.js", "tests/watch-cli.test.js"],
+    "test:deployment-workflow": ["tests/deployment-workflow.test.js", "tests/workflow-cli.test.js", "tests/workflow-store.test.js"],
+  };
+  const files = scheduled.flatMap((command) => command.split(/\s+/));
+  for (const [group, expected] of Object.entries(coverage)) {
+    assert(TEST_SCRIPTS.includes(group), `${group} is not scheduled by npm test`);
+    const tokens = scripts[group].split(/\s+/);
+    assert.deepEqual(tokens.slice(0, 2), ["node", "--test"]);
+    for (const file of expected) {
+      assert(tokens.includes(file), `${group} omits ${file}`);
+      assert.equal(files.filter((candidate) => candidate === file).length, 1, `${file} must run exactly once`);
+    }
+  }
+});

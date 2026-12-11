@@ -99,7 +99,11 @@ test("embedded profile is explicit, transport-safe, and contains only Agent-comp
   const manifest = JSON.parse(
     fs.readFileSync(path.join(output, "rainskills-profile.json"), "utf8")
   );
+  assert.match(manifest.content_sha256, /^[a-f0-9]{64}$/);
+  assert([true, false, null].includes(manifest.source_tree_dirty));
   assert.deepEqual(manifest, {
+    content_sha256: manifest.content_sha256,
+    source_tree_dirty: manifest.source_tree_dirty,
     manifest_version: 1,
     profile: "embedded",
     source_revision: "test-sha",
@@ -151,9 +155,10 @@ test("embedded profile is explicit, transport-safe, and contains only Agent-comp
     );
     assert.match(localGate, /固定 launcher/, skill);
     assert.match(localGate, /Device Flow/, skill);
-    assert.match(localGate, /Device Flow[^\n]*不依赖[^\n]*TTY[\s\S]*保持进程附着/, skill);
+    const hosts = fs.readFileSync(path.join(repoRoot, skill, "references", "generated", "runtime-hosts.md"), "utf8");
+    assert.match(hosts, /Device Flow[^\n]*不依赖[^\n]*TTY[\s\S]*保持原命令附着/, skill);
     assert.match(localGate, /npm root -g/, skill);
-    assert.match(localGate, /~\/\.rainbond/, skill);
+    assert.match(localGate, /<home>\/\.rainbond/, skill);
   }
 
   const deliveryVerifier = fs.readFileSync(

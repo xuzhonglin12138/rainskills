@@ -119,16 +119,26 @@ def validate_progressive_loading(skill_dir: Path) -> list[str]:
             "source-sha256:",
             "<!-- rainskills-runtime-gate:start -->",
             "<!-- rainskills-runtime-gate:end -->",
-            "rainskills.single-runtime-contract.v1",
-            "rainskills-tools.js",
+            "runtime-commands.md",
+            "runtime-hosts.md",
             "固定 launcher",
             "Device Flow",
-            "不依赖 stdin TTY",
             "npm root -g",
             "401",
             "403",
         ):
             require(required in gate, f"runtime gate is missing: {required}", failures)
+
+    for name, markers in {
+        "runtime-commands.md": ("rainskills.single-runtime-contract.v1", "rainskills-tools.js", '"input_commands":'),
+        "runtime-hosts.md": ("不依赖 stdin TTY", "write_stdin", "exit_code", 'background=true'),
+    }.items():
+        detail = runtime_gate.with_name(name)
+        require(detail.is_file(), f"missing generated adapter: {name}", failures)
+        if detail.is_file():
+            text = detail.read_text(encoding="utf-8")
+            for marker in markers:
+                require(marker in text, f"{name} is missing: {marker}", failures)
 
     require(runtime_routing.is_file(), "missing references/generated/runtime-routing.md", failures)
     if runtime_routing.is_file():
